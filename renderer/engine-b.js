@@ -30,7 +30,7 @@ const pedPh = [], carPh = [], pedRun = [];
     else if (c.alongX && road > zmin && road < zmax) cars.splice(k, 1); } }
 
 // Einschläge/Feuer/Flut bleiben nach ihrer Szene bestehen (Folgen sind sichtbar)
-const impacts = [], fires = [];
+const impacts = [], fires = [], bursts = [];
 SC.forEach((s, si) => {
   if (s.event === 'meteors' || s.event === 'asteroid') {
     const hz = heroAt(s.start)[2], n = s.event === 'asteroid' ? 1 : 10 + Math.round((s.intensity || 1) * 6);
@@ -44,6 +44,12 @@ SC.forEach((s, si) => {
   if (s.event === 'fire') {
     const hz = heroAt(s.start)[2], near = BUILDINGS.filter(b => Math.hypot(b[0] - HERO_X, b[1] - hz) < 90 && Math.abs(b[0] - HERO_X) > 6);
     const want = Math.max(6, Math.min(22, 44 - fires.length));
+    // Wow-Moment: Gebaeude vor dem Helden explodieren in einem Feuerball
+    // Gebaeude direkt an der Strasse des Helden, vor ihm (im Bild sichtbar)
+    const ahead = BUILDINGS.filter(b => b[1] < hz - 18 && b[1] > hz - 62 && Math.abs(b[0] - HERO_X) > 4 && Math.abs(b[0] - HERO_X) < 17);
+    const nb = s.dur > 5 ? 2 : 1;
+    for (let q = 0; q < nb && ahead.length; q++) { const b = ahead.splice(Math.floor(rnd() * ahead.length), 1)[0]; const tb = s.start + 0.5 + q * Math.min(3, s.dur * 0.45); const side = b[0] > HERO_X ? -1 : 1;
+      bursts.push({ t0: tb, pos: [b[0] + side * b[2] * 0.5, Math.min(b[4] * 0.55, 9), b[1]], size: 5.5, seed: rnd() * 10 }); if (!fires.some(f => f.b === b)) fires.push({ t0: tb + 0.15, b, seed: rnd() * 10 }); }
     for (let k = 0; k < want; k++) { const b = (k < want * 0.6 && near.length) ? pick(near) : pick(BUILDINGS); if (fires.some(f => f.b === b)) continue; fires.push({ t0: s.start + 0.2 + (k / want) * s.dur * 0.7, b, seed: rnd() * 10 }); }
   }
 });
@@ -153,13 +159,26 @@ function buildDrawList(t) {
     // Glutschein am Boden
     add(M.chain(M.T(bx, 0.3, bz), M.S(bw + 2.5 * g, 0.06, bd + 2.5 * g)), hex('#ff4a12'), 1);
     // Flammen: gross, flackernd, wachsen mit der Zeit
-    const nf = far ? 5 : 10;
-    for (let j = 0; j < nf; j++) { const fl = 0.65 + 0.35 * Math.sin(t * 12 + j * 1.3 + sd), sz = (1.1 + (j % 3) * 0.7) * fl * g; add(M.chain(M.T(bx + Math.sin(j*2.1+sd) * bw * 0.32, bh + 0.3 + j * 0.5 * fl * g, bz + Math.cos(j*1.7+sd) * bd * 0.35), M.RY(j + t * 1.5), M.S(sz, sz * 1.5, sz)), j % 3 === 0 ? hex('#ff3d0a') : j % 3 === 1 ? hex('#ff8a1a') : hex('#ffd04a'), 1); }
+    const nf = far ? 5 : 14;
+    for (let j = 0; j < nf; j++) { const fl = 0.65 + 0.35 * Math.sin(t * 12 + j * 1.3 + sd), sz = (1.3 + (j % 3) * 0.8) * fl * g; add(M.chain(M.T(bx + Math.sin(j*2.1+sd) * bw * 0.32, bh + 0.3 + j * 0.5 * fl * g, bz + Math.cos(j*1.7+sd) * bd * 0.35), M.RY(j + t * 1.5), M.S(sz, sz * 1.5, sz)), j % 3 === 0 ? hex('#ff3d0a') : j % 3 === 1 ? hex('#ff8a1a') : hex('#ffd04a'), 1); }
     // dicke schwarze Rauchsaeule
     const ns = far ? 3 : 7;
     for (let j = 0; j < ns; j++) { const rise = ((age * 2.0 + j * 3.1) % 22), sz = (1.1 + rise * 0.17) * Math.min(1, age / 1.5); add(M.chain(M.T(bx + Math.sin(j + t * .35 + sd) * 1.6 + rise * 0.35, bh + 3 + rise, bz + Math.cos(j * 1.3) * 1.2), M.RY(j + t * 0.2), M.S(sz, sz * 0.85, sz)), j % 2 ? hex('#3a3434') : hex('#4c4545')); }
+    // Flammen schlagen aus den Fenstern hoher Gebaeude
+    if (!far && bh > 8) for (let j = 0; j < 6; j++) { const fy = bh * (0.25 + 0.11 * j), side = j % 2 ? 1 : -1, on = Math.min(1, (age - j * 0.35) / 0.6); if (on <= 0) continue; const fl = 0.7 + 0.3 * Math.sin(t * 14 + j * 2.1 + sd), sz = 1.0 * fl * on; add(M.chain(M.T(bx + side * (bw / 2 + 0.35 * sz), fy, bz + Math.sin(j * 1.9 + sd) * bd * 0.3), M.RY(t + j), M.S(sz * 0.9, sz * 1.6, sz)), j % 3 ? hex('#ff6a14') : hex('#ffc23a'), 1); }
     // Funkenflug
     if (!far) for (let j = 0; j < 7; j++) { const ph = (age * 0.9 + j * 0.37 + sd) % 1.6; add(M.chain(M.T(bx + Math.sin(j * 3.7 + sd) * (1 + ph * 3), bh + 1 + ph * 9, bz + Math.cos(j * 2.9) * (1 + ph * 3)), M.S(0.28, 0.28, 0.28)), hex('#ffdf6b'), 1); }
+  }
+  for (const bu of (cityW ? bursts : [])) {
+    const a = t - bu.t0; if (a < 0 || a > 4.5) continue;
+    const [px, py, pz] = bu.pos, S = bu.size;
+    if (a < 1.7) { const r = S * ease(Math.min(1, a / 0.45)) * (1 + a * 0.25), pal = ['#fff4c2','#ffd04a','#ffa02a','#ff6a14','#d9420f','#8a2a12'], sh = Math.min(3, Math.floor(a / 0.4));
+      // Feuerball als Wolke aus mehreren Kugeln (Low-Poly-Explosion)
+      for (let j = 0; j < 9; j++) { const an = j * 2.39996 + bu.seed, el = (j % 3 - 1) * 0.6, d = j === 0 ? 0 : r * 0.55, rr = r * (j === 0 ? 0.8 : 0.42 + (j % 4) * 0.08) * (1 - Math.max(0, a - 1.1) * 0.6);
+        const ci = Math.min(pal.length - 1, (j === 0 ? 0 : 1 + (j % 3)) + sh);
+        add(M.chain(M.T(px + Math.cos(an) * Math.cos(el) * d, py + a * 2.5 + Math.sin(el) * d + (j ? r * 0.15 : 0), pz + Math.sin(an) * Math.cos(el) * d), M.S(rr, rr, rr)), hex(pal[ci]), ci < 5 ? 1 : 0); drawList[drawList.length - 1].mesh = sphereMesh; } }
+    if (a > 0.6) { const k2 = (a - 0.6) / 3.9, r = S * (0.9 + k2 * 1.4); add(M.chain(M.T(px, py + 4 + k2 * 22, pz), M.S(r, r * 0.8, r)), hex('#2f2a2a')); drawList[drawList.length - 1].mesh = sphereMesh; }
+    if (a < 2.4) for (let j = 0; j < 18; j++) { const an = j * 2.39996 + bu.seed, el = 0.4 + (j % 5) * 0.22, sp = 9 + (j % 4) * 4; const dx = Math.cos(an) * Math.cos(el) * sp * a, dz = Math.sin(an) * Math.cos(el) * sp * a, dy = Math.sin(el) * sp * a - 6 * a * a; if (py + dy < 0.2) continue; const sz = 0.5 + (j % 3) * 0.3; add(M.chain(M.T(px + dx, py + dy, pz + dz), M.RX(a * 6 + j), M.RY(a * 4), M.S(sz, sz, sz)), j % 3 === 0 ? hex('#ffd04a') : hex('#3a302c'), j % 3 === 0 ? 1 : 0); }
   }
   if (cityW && flood > 0.05) add(M.chain(M.T(0, flood - 0.5 + Math.sin(t * 1.3) * 0.08, 0), M.S(600, 0.5, 600)), hex('#3d7fb3'));
   if (cityW && lava > 0.05) { add(M.chain(M.T(0, lava - 0.5, 0), M.S(600, 0.5, 600)), hex('#ff5a1a'), 0.85); for (let j = 0; j < 30; j++) { const a = j * 2.39996, r = 8 + (j * 7.3) % 90; add(M.chain(M.T(hp[0] + Math.cos(a) * r, lava + ((t * 2 + j) % 3) * 0.6, hp[2] - 30 + Math.sin(a) * r), M.S(0.6, 0.6, 0.6)), hex('#ffd24a'), 1); } }
