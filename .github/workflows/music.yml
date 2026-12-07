@@ -24,8 +24,8 @@ jobs:
             name=$(echo "$t" | jq -r '.name' | tr -cd 'a-z0-9-')
             url=$(echo "$t" | jq -r '.url')
             [ -z "$name" ] && continue
-            curl -sSL --retry 3 -o "/tmp/$name.src" "$url" || { echo "Fehler bei $name"; continue; }
-            ffmpeg -loglevel error -y -i "/tmp/$name.src" -af "loudnorm=I=-18:TP=-2,aresample=44100" -ac 2 -c:a libmp3lame -b:a 192k "music/$name.mp3" && echo "OK $name"
+            curl -sSL --retry 3 < /dev/null -o "/tmp/$name.src" "$url" || { echo "Fehler bei $name"; continue; }
+            ffmpeg -nostdin -loglevel error -y -i "/tmp/$name.src" -af "loudnorm=I=-18:TP=-2,aresample=44100" -ac 2 -c:a libmp3lame -b:a 192k "music/$name.mp3" < /dev/null && echo "OK $name" || echo "Fehler bei $name"
           done
           ls -la music
       - name: Speichern
