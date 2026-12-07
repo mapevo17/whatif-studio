@@ -50,6 +50,8 @@ async function download(src, name) {
 
   // Qualitätsprüfung vor dem Rendern: Kamera darf nie in einem Gebäude stecken
   const bad = await page.evaluate(() => window.cameraCheck());
+  const coll = await page.evaluate(() => window.collisionCheck());
+  console.log('Kollisions-Prüfung:', coll.length ? coll.slice(0, 5).join(' | ') : 'OK');
   console.log('Kamera-Prüfung:', bad.length ? bad.length + ' Bilder im Gebäude (werden automatisch angehoben)' : 'OK');
 
   const total = await page.evaluate(() => window.totalFrames);
@@ -63,12 +65,12 @@ async function download(src, name) {
   await browser.close();
   const fps = (plan.fps || 30) / step;
   const silent = path.join(work, 'video.mp4');
-  ff(['-framerate', String(fps), '-i', path.join(framesDir, 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', silent]);
+  ff(['-framerate', String(fps), '-i', path.join(framesDir, 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-tune', 'animation', '-pix_fmt', 'yuv420p', silent]);
 
   // Ton mischen: Stimme(n), Soundeffekte, Musik – mit Ein-/Ausblenden, ohne Übersteuern
   const tracks = [];
   for (const [i, a] of (plan.audio || []).entries()) { const f = await download(a.src, `a${i}${path.extname(String(a.src).split('?')[0]) || '.mp3'}`); if (f) tracks.push({ ...a, file: f }); }
-  if (plan.music && plan.music.src) { const f = await download(plan.music.src, 'music' + (path.extname(String(plan.music.src).split('?')[0]) || '.mp3')); if (f) tracks.push({ file: f, start: 0, volume: plan.music.volume ?? 0.08, fade_in: 1, fade_out: 2, music: true }); }
+  if (plan.music && plan.music.src) { const f = await download(plan.music.src, 'music' + (path.extname(String(plan.music.src).split('?')[0]) || '.mp3')); if (f) tracks.push({ file: f, start: 0, volume: plan.music.volume ?? 0.10, fade_in: 1, fade_out: 2, music: true }); }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const dur = total / (plan.fps || 30);
   if (!tracks.length) { fs.copyFileSync(silent, outPath); }
@@ -81,11 +83,12 @@ async function download(src, name) {
       if (tr.music) f += `,atrim=0:${dur.toFixed(2)}`;
       if (tr.fade_in) f += `,afade=t=in:st=0:d=${tr.fade_in}`;
       if (tr.music && tr.fade_out) f += `,afade=t=out:st=${Math.max(0, dur - tr.fade_out).toFixed(2)}:d=${tr.fade_out}`;
+      if (!tr.music && !tr.sfx) f += ',highpass=f=75,acompressor=threshold=0.12:ratio=2.5:attack=8:release=150';
       f += `,volume=${tr.volume ?? 1},adelay=${ms}|${ms}[t${i}]`;
       filters.push(f);
     });
-    filters.push(tracks.map((_, i) => `[t${i}]`).join('') + `amix=inputs=${tracks.length}:normalize=0:dropout_transition=0,alimiter=limit=0.89,atrim=0:${dur.toFixed(2)}[mix]`);
-    ff([...inputs, '-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath]);
+    filters.push(tracks.map((_, i) => `[t${i}]`).join('') + `amix=inputs=${tracks.length}:normalize=0:dropout_transition=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,atrim=0:${dur.toFixed(2)}[mix]`);
+    ff([...inputs, '-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', outPath]);
   }
   console.log('Fertig:', outPath, `(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 })().catch(e => { console.error(e); process.exit(1); });
