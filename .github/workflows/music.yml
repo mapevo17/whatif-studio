@@ -1,0 +1,38 @@
+name: Musik-Bibliothek
+on:
+  workflow_dispatch:
+    inputs:
+      tracks:
+        description: "JSON-Liste [{name, url}]"
+        required: true
+permissions:
+  contents: write
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq > /dev/null
+      - name: Musik laden und umwandeln
+        env:
+          TRACKS: ${{ github.event.inputs.tracks }}
+        run: |
+          mkdir -p music
+          echo "$TRACKS" | jq -c '.[]' | while read -r t; do
+            name=$(echo "$t" | jq -r '.name' | tr -cd 'a-z0-9-')
+            url=$(echo "$t" | jq -r '.url')
+            [ -z "$name" ] && continue
+            curl -sSL --retry 3 -o "/tmp/$name.src" "$url" || { echo "Fehler bei $name"; continue; }
+            ffmpeg -loglevel error -y -i "/tmp/$name.src" -af "loudnorm=I=-18:TP=-2,aresample=44100" -ac 2 -c:a libmp3lame -b:a 192k "music/$name.mp3" && echo "OK $name"
+          done
+          ls -la music
+      - name: Speichern
+        run: |
+          git config user.name "WhatIf Studio"
+          git config user.email "studio@users.noreply.github.com"
+          git add music
+          git commit -m "Musik-Bibliothek aktualisiert" || echo "Nichts Neues"
+          git pull --rebase
+          git push
