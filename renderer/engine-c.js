@@ -34,6 +34,7 @@ function camera(t) {
   // Wackeln bei Einschlägen und Erdbeben
   let shake = 0; for (const m of impacts) { const a = t - (m.t0 + m.dur); if (a > 0 && a < 0.5) shake = Math.max(shake, (0.5 - a) * m.size * 0.05); }
   if (s.event === 'quake') shake = Math.max(shake, 0.25 * (s.intensity || 1));
+  if (s.event === 'fire' && t - s.start > 0.6) shake = Math.max(shake, 0.06);
   if (shake > 0) c.eye = [c.eye[0] + Math.sin(t*90)*shake, c.eye[1] + Math.cos(t*77)*shake, c.eye[2]];
   // nie unter Wasser/Lava
   const lvl = isCityWorld(s.world || 'city') ? Math.max(floodLevel(t), lavaLevel(t)) : 0;
@@ -54,9 +55,10 @@ const MOODS = {
   ice:    { top: '#8fb6d6', bot: '#dfeaf2', sunCol: [0.9,0.95,1.05], amb: [0.5,0.56,0.66], fog: '#d6e4ee', fogD: 0.0048 },
   heat:   { top: '#e08a3a', bot: '#ffd9a0', sunCol: [1.2,0.9,0.6], amb: [0.62,0.5,0.4], fog: '#f2c58a', fogD: 0.0065 },
   space:  { top: '#000000', bot: '#05060c', sunCol: [1.15,1.1,1.0], amb: [0.38,0.4,0.48], fog: '#000000', fogD: 0.0 },
+  inferno:{ top: '#160806', bot: '#ff5a1f', sunCol: [1.2,0.52,0.3], amb: [0.58,0.32,0.26], fog: '#8a3418', fogD: 0.0072 },
   red:    { top: '#2a0d10', bot: '#c2402a', sunCol: [1.1,0.45,0.3], amb: [0.45,0.25,0.25], fog: '#a83a28', fogD: 0.0065 }
 };
-const EVENT_MOOD = { meteors: 'dusk', asteroid: 'red', fire: 'dusk', flood: 'storm', tornado: 'storm', quake: 'day', darkness: 'night', sun_gone: 'night', freeze: 'ice', cold: 'ice', snow: 'ice', sun_grow: 'heat', heat: 'heat', lava: 'red' };
+const EVENT_MOOD = { meteors: 'dusk', asteroid: 'red', fire: 'inferno', flood: 'storm', tornado: 'storm', quake: 'day', darkness: 'night', sun_gone: 'night', freeze: 'ice', cold: 'ice', snow: 'ice', sun_grow: 'heat', heat: 'heat', lava: 'red' };
 function moodOf(s) { if ((s.world || 'city') === 'space') return 'space'; return s.mood || EVENT_MOOD[s.event] || (s.world === 'ice' ? 'ice' : s.world === 'desert' ? 'heat' : 'day'); }
 function mood(t) {
   const i = sceneAt(t), s = SC[i], cur = MOODS[moodOf(s)];
@@ -118,6 +120,8 @@ function overlay(t) {
   const { s, lt } = sceneProgress(t);
   ctx.drawImage(glc, 0, 0);
   ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#fff';
+  // Feuer: pulsierender Glut-Rand
+  if (s.event === 'fire') { const a = Math.min(1, lt / 0.8) * (0.30 + 0.08 * Math.sin(t * 6.3) + 0.04 * Math.sin(t * 17)); const gr = ctx.createRadialGradient(W/2, H/2, H * 0.28, W/2, H/2, H * 0.62); gr.addColorStop(0, 'rgba(255,80,10,0)'); gr.addColorStop(1, `rgba(255,70,0,${a.toFixed(3)})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; }
   // Titel in den ersten Sekunden
   const titleEnd = Math.min(3.0, SC[0].dur);
   if (t < titleEnd && PLAN.title) {
@@ -153,7 +157,18 @@ function overlay(t) {
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 }
 
-window.renderFrame = f => { const t = f / FPS; render3D(t); overlay(t); return out.toDataURL('image/jpeg', 0.92); };
+window.renderFrame = f => { const t = f / FPS; render3D(t); overlay(t); return out.toDataURL('image/jpeg', 0.96); };
 window.totalFrames = Math.round(TOTAL * FPS);
 window.cameraCheck = () => { const bad = []; for (let f = 0; f < window.totalFrames; f++) { const t = f / FPS, s = SC[sceneAt(t)]; if (!isCityWorld(s.world || 'city')) continue; const e = cameraFor(t).eye; for (const b of SOLIDS) if (e[0] > b[0]-0.6 && e[0] < b[3]+0.6 && e[2] > b[2]-0.6 && e[2] < b[5]+0.6 && e[1] < b[4]+0.6) { bad.push(f); break; } } return bad; };
+// Kollisions-Selbsttest: Held, Fussgaenger und Autos gegen Gebaeude und gegeneinander
+window.collisionCheck = () => {
+  const issues = []; const inB = (x, z, rad) => BUILDINGS.some(b => { const hw = (b[2] > b[3] ? b[2] : b[3]) / 2, hd = hw; return Math.abs(x - b[0]) < hw + rad && Math.abs(z - b[1]) < hd + rad; });
+  for (let f = 0; f < window.totalFrames; f += 3) { const t = f / FPS, s = SC[sceneAt(t)]; if (!isCityWorld(s.world || 'city')) continue;
+    const hp = heroAt(t); if (inB(hp[0], hp[2], 0.8)) issues.push('Held im Gebaeude bei ' + t.toFixed(1) + ' s');
+    const PP = pedPh[fIdx(t)];
+    for (const p of people) { const [x, z] = pedPos(p, PP); if (inB(x, z, 0.72)) { issues.push('Fussgaenger im Gebaeude bei ' + t.toFixed(1) + ' s'); break; } if (Math.hypot(x - hp[0], z - hp[2]) < 1.2) { issues.push('Fussgaenger beruehrt Held bei ' + t.toFixed(1) + ' s'); break; } }
+    for (const c of cars) { const sp = ((c.off + c.dir * c.speed * carPh[fIdx(t)]) % (2*HALF) + 2*HALF) % (2*HALF) - HALF; const x = c.alongX ? sp : c.lane, z = c.alongX ? c.lane : sp; if (Math.abs(x - hp[0]) < 1.9 && Math.abs(z - hp[2]) < 2.6) { issues.push('Auto beruehrt Held bei ' + t.toFixed(1) + ' s'); break; } }
+    if (issues.length > 20) break; }
+  return issues;
+};
 window.ready = true;
