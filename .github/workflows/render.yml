@@ -1,0 +1,37 @@
+name: Render video
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job-ID (Datei jobs/<id>.json)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: render-${{ github.event.inputs.job }}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p ~/.fonts
+          curl -sSL -o ~/.fonts/CrimsonText-Regular.ttf https://github.com/google/fonts/raw/main/ofl/crimsontext/CrimsonText-Regular.ttf
+          curl -sSL -o ~/.fonts/CrimsonText-SemiBold.ttf https://github.com/google/fonts/raw/main/ofl/crimsontext/CrimsonText-SemiBold.ttf
+          curl -sSL -o ~/.fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+          fc-cache -f
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save playwright@1.49.1
+      - name: Video rendern
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node renderer/render.js "jobs/${{ github.event.inputs.job }}.json" out/video.mp4
+      - name: Video veroeffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "job-${{ github.event.inputs.job }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }}" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
