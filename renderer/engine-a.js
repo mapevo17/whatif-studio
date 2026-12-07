@@ -178,16 +178,16 @@ function buildCity(theme) {
     if (i === 4 && j === 4) { for (let t = 0; t < 10; t++) tree(cx + (rnd()-.5)*14, cz + (rnd()-.5)*14, 0.9 + rnd()*0.6); pushBox(st, M.chain(M.T(cx,0.2,cz), M.S(5,0.3,5)), hex(theme === 'ice' ? '#bfe3f2' : '#7fb3d5')); continue; }
     if (downtown) {
       for (const [ox, oz] of [[-5,-5],[5,-5],[-5,5],[5,5]]) {
-        const h = 14 + rnd() * 34, w = 7 + rnd() * 2.5, d = 7 + rnd() * 2.5, col = pick(PAL.towers);
+        const h = 14 + rnd() * 34, w = 7 + rnd() * 2, d = 7 + rnd() * 2, col = pick(PAL.towers);
         pushBox(st, M.chain(M.T(cx+ox,0.2,cz+oz), M.S(w,h,d)), col, T.roofTint ? hex(T.roofTint) : hex('#9aa3ab'));
         for (let y = 2.5; y < h - 1; y += 3) pushBox(st, M.chain(M.T(cx+ox,0.2+y,cz+oz), M.S(w+0.12,1.2,d+0.12)), PAL.glass);
         pushBox(st, M.chain(M.T(cx+ox+1,0.2+h,cz+oz-1), M.S(2,1.2,2)), hex('#8a9096'));
         if (first) { SOLIDS.push([cx+ox-w/2, 0, cz+oz-d/2, cx+ox+w/2, h+1.4, cz+oz+d/2]); BUILDINGS.push([cx+ox, cz+oz, w, d, h]); }
       }
     } else {
-      for (const [ox, oz] of [[-6,-6],[6,-6],[-6,6],[6,6]]) {
+      for (const [ox, oz] of [[-5.8,-5.8],[5.8,-5.8],[-5.8,5.8],[5.8,5.8]]) {
         if (rnd() < 0.18) { tree(cx+ox, cz+oz, 1 + rnd()*.5); continue; }
-        const w = 6 + rnd() * 2, d = 6 + rnd() * 2, h = 3.5 + rnd() * 2.5, rot = rnd() < .5 ? 0 : Math.PI/2;
+        const w = 6 + rnd() * 1.4, d = 6 + rnd() * 1.4, h = 3.5 + rnd() * 2.5, rot = rnd() < .5 ? 0 : Math.PI/2;
         const base = M.chain(M.T(cx+ox,0.2,cz+oz), M.RY(rot));
         pushBox(st, M.chain(base, M.S(w,h,d)), pick(PAL.walls));
         pushRoof(st, M.chain(base, M.T(0,h,0), M.S(w+0.6,2.6,d+0.6)), T.roofTint ? hex(T.roofTint) : pick(PAL.roofs));
@@ -226,8 +226,10 @@ worldMesh('city');
 const cars = [], people = [];
 for (let k = 0; k < 70; k++) { const alongX = rnd() < .5, lane = pick(roadsX), dir = rnd() < .5 ? 1 : -1; cars.push({ alongX, lane: lane + dir * 1.4, dir, off: rnd() * 2 * HALF, speed: 6 + rnd() * 5, col: pick(PAL.car), ph: rnd() * 6 }); }
 const SHIRTS = ['#3f7cbf','#e07a5f','#81b29a','#f2cc8f','#6d597a','#2a9d8f','#e9c46a'].map(hex);
-for (let k = 0; k < 140; k++) { const [cx, cz] = pick(sidewalkPaths); people.push({ cx, cz, off: rnd(), speed: 0.025 + rnd() * 0.02, shirt: pick(SHIRTS), pants: pick([hex('#2f3b45'),hex('#4a4e69'),hex('#3d405b')]), skin: pick([hex('#f1c27d'),hex('#e0ac69'),hex('#c68642'),hex('#8d5524')]), phase: rnd() * 6, fl: rnd() }); }
+const HERO_BLOCK_CX = -HALF + 4*(BLOCK+ROAD) + BLOCK/2;
+// Fussgaenger: pro Block gleich schnell und gleichmaessig verteilt (niemand laeuft durch andere), nicht auf der Strasse des Helden
+for (const [cx, cz] of sidewalkPaths) { if (Math.abs(cx - HERO_BLOCK_CX) < 1) continue; const bs = 0.028 + rnd() * 0.012, n = 2, o0 = rnd(); for (let q = 0; q < n; q++) people.push({ cx, cz, off: (o0 + q / n + (rnd() - 0.5) * 0.08) % 1, speed: bs, shirt: pick(SHIRTS), pants: pick([hex('#2f3b45'),hex('#4a4e69'),hex('#3d405b')]), skin: pick([hex('#f1c27d'),hex('#e0ac69'),hex('#c68642'),hex('#8d5524')]), phase: rnd() * 6, fl: rnd() }); }
 const HC = PLAN.hero || {};
 const HERO = { shirt: hex(HC.shirt || '#c0392b'), pants: hex(HC.pants || '#4b5563'), skin: hex(HC.skin || '#f1c27d'), hair: hex(HC.hair || '#5a3825'), phase: 0 };
-const HERO_X = -HALF + 4*(BLOCK+ROAD) - ROAD/2 + 3.6;
+const HERO_X = -HALF + 4*(BLOCK+ROAD) - ROAD/2 + 3.4;
 
