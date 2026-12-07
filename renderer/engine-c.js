@@ -35,6 +35,7 @@ function camera(t) {
   let shake = 0; for (const m of impacts) { const a = t - (m.t0 + m.dur); if (a > 0 && a < 0.5) shake = Math.max(shake, (0.5 - a) * m.size * 0.05); }
   if (s.event === 'quake') shake = Math.max(shake, 0.25 * (s.intensity || 1));
   if (s.event === 'fire' && t - s.start > 0.6) shake = Math.max(shake, 0.06);
+  for (const bu of bursts) { const a = t - bu.t0; if (a > 0 && a < 0.9) shake = Math.max(shake, (0.9 - a) * bu.size * 0.05); }
   if (shake > 0) c.eye = [c.eye[0] + Math.sin(t*90)*shake, c.eye[1] + Math.cos(t*77)*shake, c.eye[2]];
   // nie unter Wasser/Lava
   const lvl = isCityWorld(s.world || 'city') ? Math.max(floodLevel(t), lavaLevel(t)) : 0;
@@ -120,6 +121,8 @@ function overlay(t) {
   const { s, lt } = sceneProgress(t);
   ctx.drawImage(glc, 0, 0);
   ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#fff';
+  // Feuerball: kurzer heller Blitz
+  for (const bu of bursts) { const a = t - bu.t0; if (a > 0 && a < 0.3 && isCityWorld(s.world || 'city')) { ctx.fillStyle = `rgba(255,214,150,${(0.38 * (1 - a / 0.3)).toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; } }
   // Feuer: pulsierender Glut-Rand
   if (s.event === 'fire') { const a = Math.min(1, lt / 0.8) * (0.30 + 0.08 * Math.sin(t * 6.3) + 0.04 * Math.sin(t * 17)); const gr = ctx.createRadialGradient(W/2, H/2, H * 0.28, W/2, H/2, H * 0.62); gr.addColorStop(0, 'rgba(255,80,10,0)'); gr.addColorStop(1, `rgba(255,70,0,${a.toFixed(3)})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; }
   // Titel in den ersten Sekunden
