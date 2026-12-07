@@ -7,8 +7,27 @@ const TOTAL = PLAN.duration || acc;
 const sceneAt = t => { for (let i = SC.length - 1; i >= 0; i--) if (t >= SC[i].start) return i; return 0; };
 const SPEED = { walk: 1.6, run: 4.2 };
 // Heldenposition vorab integrieren (läuft nur bei walk/run weiter)
-const heroZ = []; { let z = 92; for (let f = 0; f <= Math.ceil(TOTAL * FPS) + 2; f++) { heroZ.push(z); const s = SC[sceneAt(f / FPS)]; z -= (SPEED[s.hero] || 0) / FPS; if (z < -HALF + 20) z = -HALF + 20; } }
-const heroAt = t => [HERO_X, 0, heroZ[clamp(Math.round(t * FPS), 0, heroZ.length - 1)]];
+const NF = Math.ceil(TOTAL * FPS) + 3;
+const PANIC_EV = ['meteors','asteroid','flood','fire','quake','tornado','lava','sun_grow','darkness'];
+// Held: Position, Schrittphase und Schrittweite werden Bild fuer Bild weich integriert (keine Spruenge, kein Laufen auf der Stelle)
+const heroZ = [], heroPh = [], heroAmp = [];
+{ let z = 92, ph = 0, amp = 0, v = 0; for (let f = 0; f < NF; f++) { heroZ.push(z); heroPh.push(ph); heroAmp.push(amp);
+    const s = SC[sceneAt(f / FPS)]; let tv = SPEED[s.hero] || 0; if (z <= -HALF + 20.5) tv = 0;
+    v += (tv - v) * Math.min(1, 6 / FPS); z -= v / FPS; if (z < -HALF + 20) { z = -HALF + 20; v = 0; }
+    const tAmp = v < 0.05 ? 0 : v > 3 ? 0.9 : 0.6; amp += (tAmp - amp) * Math.min(1, 8 / FPS); ph += (v / 1.6) * 9 / FPS; } }
+const fIdx = t => clamp(Math.round(t * FPS), 0, NF - 1);
+const heroAt = t => [HERO_X, 0, heroZ[fIdx(t)]];
+// Fussgaenger- und Autophase: Tempo-Wechsel (Panik, Einfrieren) weich integriert statt ruckartig
+const pedPh = [], carPh = [], pedRun = [];
+{ let pp = 0, cp = 0, pf = 1, cf = 1; for (let f = 0; f < NF; f++) { pedPh.push(pp); carPh.push(cp); pedRun.push(pf);
+    const t = f / FPS, s = SC[sceneAt(t)], lt = t - s.start, ev = s.event || 'none', panic = PANIC_EV.includes(ev) && lt > 1.2, frozen = ev === 'freeze';
+    const tp = frozen ? 0 : panic ? 2.6 : 1, tc = frozen ? 0 : panic ? Math.max(0.15, 1 - (lt - 1.2) * 0.4) : 1;
+    pf += (tp - pf) * Math.min(1, 3 / FPS); cf += (tc - cf) * Math.min(1, 3 / FPS); pp += pf / FPS; cp += cf / FPS; } }
+// Keine Autos auf der Strasse des Helden und auf den Querstrassen, die er ueberquert (nichts faehrt durch ihn oder die Kamera)
+{ const zs = heroZ, zmin = Math.min(...zs) - 6, zmax = Math.max(...zs) + 6;
+  for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], road = c.lane - c.dir * 1.4;
+    if (!c.alongX && Math.abs(road - (HERO_X - 3.4)) < 1) cars.splice(k, 1);
+    else if (c.alongX && road > zmin && road < zmax) cars.splice(k, 1); } }
 
 // Einschläge/Feuer/Flut bleiben nach ihrer Szene bestehen (Folgen sind sichtbar)
 const impacts = [], fires = [];
@@ -22,7 +41,11 @@ SC.forEach((s, si) => {
       impacts.push({ t0: s.start + (big ? 0.2 : 0.3 + (k / n) * Math.max(0.5, s.dur - fall - 0.4)), dur: fall, target: [tx, 0.3, tz], from: [tx + (big ? 160 : 70 + rnd()*30), big ? 320 : 170, tz - (big ? 200 : 60 + rnd()*30)], size: big ? 14 : 3 + rnd() * 3, big });
     }
   }
-  if (s.event === 'fire') { for (let k = 0; k < 16; k++) { const b = pick(BUILDINGS); fires.push({ t0: s.start + rnd() * s.dur * 0.6, b }); } }
+  if (s.event === 'fire') {
+    const hz = heroAt(s.start)[2], near = BUILDINGS.filter(b => Math.hypot(b[0] - HERO_X, b[1] - hz) < 90 && Math.abs(b[0] - HERO_X) > 6);
+    const want = Math.max(6, Math.min(22, 44 - fires.length));
+    for (let k = 0; k < want; k++) { const b = (k < want * 0.6 && near.length) ? pick(near) : pick(BUILDINGS); if (fires.some(f => f.b === b)) continue; fires.push({ t0: s.start + 0.2 + (k / want) * s.dur * 0.7, b, seed: rnd() * 10 }); }
+  }
 });
 function floodLevel(t) {
   let lv = 0;
@@ -38,7 +61,7 @@ let drawList = [];
 const add = (m, col, emi) => drawList.push({ m, col, emi: emi || 0 });
 function person(x, y, z, rotY, t, p, scale, ex) {
   ex = ex || {}; scale = scale || 1;
-  const sw = ex.still ? 0 : Math.sin(t * (ex.run ? 14 : 9) + (p.phase || 0)) * (ex.run ? 0.9 : 0.6);
+  const sw = ex.still ? 0 : Math.sin(t * (ex.freq || (ex.run ? 14 : 9)) + (p.phase || 0)) * (ex.amp != null ? ex.amp : (ex.run ? 0.9 : 0.6));
   const base = M.chain(M.T(x, 0.22 + y, z), M.RY(rotY), ex.tumble ? M.RX(ex.tumble) : M.ident(), M.S(scale, scale, scale));
   add(M.chain(base, M.T(-0.22,1.0,0), M.RX(sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
   add(M.chain(base, M.T(0.22,1.0,0), M.RX(-sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
@@ -59,6 +82,16 @@ function car(x, y, z, rotY, c, tumble) {
   add(M.chain(b, M.T(0,1.1,-0.2), M.S(1.7,0.65,2.0)), hex('#9fb7c9'));
   for (const [wx, wz] of [[-0.95,1.2],[0.95,1.2],[-0.95,-1.2],[0.95,-1.2]]) add(M.chain(b, M.T(wx,0,wz), M.S(0.3,0.7,0.7)), hex('#222222'));
 }
+function pedPos(p, PP) {
+  const u = (p.off + p.speed * PP) % 1, half = BLOCK / 2 - 0.55, seg = Math.floor(u * 4), f = u * 4 - seg;
+  let x, z, r;
+  if (seg === 0) { x = p.cx - half + f * 2 * half; z = p.cz - half; r = Math.PI/2; }
+  else if (seg === 1) { x = p.cx + half; z = p.cz - half + f * 2 * half; r = 0; }
+  else if (seg === 2) { x = p.cx + half - f * 2 * half; z = p.cz + half; r = -Math.PI/2; }
+  else { x = p.cx - half; z = p.cz + half - f * 2 * half; r = Math.PI; }
+  if (f < 0.05) r += Math.PI / 4 * (1 - f / 0.05); else if (f > 0.95) r -= Math.PI / 4 * ((f - 0.95) / 0.05);
+  return [x, z, r];
+}
 function sceneProgress(t) { const i = sceneAt(t), s = SC[i]; return { i, s, lt: t - s.start, k: clamp((t - s.start) / s.dur, 0, 1) }; }
 const isCityWorld = w => w === 'city' || w === 'ice' || w === 'desert';
 
@@ -73,22 +106,16 @@ function buildDrawList(t) {
   const frozen = ev === 'freeze';
   if (isCityWorld(world)) {
     for (const c of cars) {
-      const slow = panic ? Math.max(0.15, 1 - lt * 0.4) : frozen ? 0 : 1;
-      const sp = ((c.off + c.dir * c.speed * (frozen ? s.start : t) * slow) % (2*HALF) + 2*HALF) % (2*HALF) - HALF;
+      const sp = ((c.off + c.dir * c.speed * carPh[fIdx(t)]) % (2*HALF) + 2*HALF) % (2*HALF) - HALF;
       const lift = grav * (6 + c.ph * 5) + (flood > 1.2 ? flood - 1 : 0);
       const tum = grav ? grav * (c.ph + lt) * 0.7 : 0;
       if (c.alongX) car(sp, lift, c.lane, c.dir > 0 ? Math.PI/2 : -Math.PI/2, c, tum); else car(c.lane, lift, sp, c.dir > 0 ? 0 : Math.PI, c, tum);
     }
+    const PP = pedPh[fIdx(t)], PR = pedRun[fIdx(t)];
     for (const p of people) {
-      const run = panic ? 2.6 : 1, tt = frozen ? s.start : t;
-      const u = (p.off + p.speed * tt * run) % 1, half = BLOCK / 2 - 0.75, seg = Math.floor(u * 4), f = u * 4 - seg;
-      let x, z, r;
-      if (seg === 0) { x = p.cx - half + f * 2 * half; z = p.cz - half; r = Math.PI/2; }
-      else if (seg === 1) { x = p.cx + half; z = p.cz - half + f * 2 * half; r = 0; }
-      else if (seg === 2) { x = p.cx + half - f * 2 * half; z = p.cz + half; r = -Math.PI/2; }
-      else { x = p.cx - half; z = p.cz + half - f * 2 * half; r = Math.PI; }
+      const [x, z, r] = pedPos(p, PP);
       const lift = grav * (3 + p.fl * 10);
-      person(x, lift + Math.max(0, flood - 1.6), z, r, tt * run, p, 0.95, { run: panic, still: frozen, shiver: ev === 'freeze' || ev === 'cold', tumble: grav ? grav * (p.fl + lt) * 0.8 : 0, armsOut: grav > 0.2 });
+      person(x, lift + Math.max(0, flood - 1.6), z, r, PP * 9, p, 0.95, { freq: 1, amp: PR < 0.05 ? 0 : 0.6 + 0.3 * clamp((PR - 1) / 1.6, 0, 1), still: frozen && PR < 0.05, shiver: ev === 'freeze' || ev === 'cold', tumble: grav ? grav * (p.fl + lt) * 0.8 : 0, armsOut: grav > 0.2 });
     }
   }
   // Held
@@ -96,7 +123,7 @@ function buildDrawList(t) {
   if (world !== 'space') {
     const hy = (grav ? grav * 4 : 0) + (world === 'ocean' ? 1.2 : 0) + (isCityWorld(world) ? Math.max(0, flood - 1.4) : 0);
     const hx = world === 'ocean' ? 2 : hp[0], hz = world === 'ocean' ? 4 : hp[2];
-    person(hx, hy, hz, Math.PI, t, HERO, 1.05, { still: !['walk','run'].includes(act), run: act === 'run', lookUp: ['look_up','point'].includes(act), armUp: act === 'point', shiver: act === 'shiver', armsOut: act === 'float' || grav > 0.2, tumble: grav ? Math.sin(lt) * 0.3 : 0 });
+    person(hx, hy, hz, Math.PI, heroPh[fIdx(t)], HERO, 1.05, { freq: 1, amp: heroAmp[fIdx(t)], lookUp: ['look_up','point'].includes(act), armUp: act === 'point', shiver: act === 'shiver', armsOut: act === 'float' || grav > 0.2, tumble: grav ? Math.sin(lt) * 0.3 : 0 });
   }
   // ---------- Ereignisse ----------
   const cityW = isCityWorld(world);
@@ -121,9 +148,18 @@ function buildDrawList(t) {
   }
   for (const f of (cityW ? fires : [])) {
     if (t < f.t0) continue;
-    const [bx, bz, bw, bd, bh] = f.b, age = t - f.t0;
-    for (let j = 0; j < 9; j++) { const fl = 0.6 + 0.4 * Math.sin(t * 9 + j * 1.3), sz = (1.8 + (j % 3) * 1.1) * fl * Math.min(1, age); add(M.chain(M.T(bx + Math.sin(j*2.1) * bw * 0.3, bh + 0.5 + j * 0.6 * fl, bz + Math.cos(j*1.7) * bd * 0.3), M.RY(j + t), M.S(sz, sz * 1.4, sz)), j % 2 ? hex('#ff7a1a') : hex('#ffc94a'), 1); }
-    for (let j = 0; j < 5; j++) { const sz = 1.5 + j * 0.7; add(M.chain(M.T(bx + Math.sin(j + t * .3) * 1.2, bh + 4 + j * 2.6 + (age % 3), bz), M.RY(j), M.S(sz, sz, sz)), hex('#3a3838')); }
+    const [bx, bz, bw, bd, bh] = f.b, age = t - f.t0, g = Math.min(1, age / 1.2) * (1 + Math.min(age, 8) * 0.06);
+    const far = Math.hypot(bx - camState.eye[0], bz - camState.eye[2]) > 170, sd = f.seed || 0;
+    // Glutschein am Boden
+    add(M.chain(M.T(bx, 0.3, bz), M.S(bw + 2.5 * g, 0.06, bd + 2.5 * g)), hex('#ff4a12'), 1);
+    // Flammen: gross, flackernd, wachsen mit der Zeit
+    const nf = far ? 5 : 10;
+    for (let j = 0; j < nf; j++) { const fl = 0.65 + 0.35 * Math.sin(t * 12 + j * 1.3 + sd), sz = (1.1 + (j % 3) * 0.7) * fl * g; add(M.chain(M.T(bx + Math.sin(j*2.1+sd) * bw * 0.32, bh + 0.3 + j * 0.5 * fl * g, bz + Math.cos(j*1.7+sd) * bd * 0.35), M.RY(j + t * 1.5), M.S(sz, sz * 1.5, sz)), j % 3 === 0 ? hex('#ff3d0a') : j % 3 === 1 ? hex('#ff8a1a') : hex('#ffd04a'), 1); }
+    // dicke schwarze Rauchsaeule
+    const ns = far ? 3 : 7;
+    for (let j = 0; j < ns; j++) { const rise = ((age * 2.0 + j * 3.1) % 22), sz = (1.1 + rise * 0.17) * Math.min(1, age / 1.5); add(M.chain(M.T(bx + Math.sin(j + t * .35 + sd) * 1.6 + rise * 0.35, bh + 3 + rise, bz + Math.cos(j * 1.3) * 1.2), M.RY(j + t * 0.2), M.S(sz, sz * 0.85, sz)), j % 2 ? hex('#3a3434') : hex('#4c4545')); }
+    // Funkenflug
+    if (!far) for (let j = 0; j < 7; j++) { const ph = (age * 0.9 + j * 0.37 + sd) % 1.6; add(M.chain(M.T(bx + Math.sin(j * 3.7 + sd) * (1 + ph * 3), bh + 1 + ph * 9, bz + Math.cos(j * 2.9) * (1 + ph * 3)), M.S(0.28, 0.28, 0.28)), hex('#ffdf6b'), 1); }
   }
   if (cityW && flood > 0.05) add(M.chain(M.T(0, flood - 0.5 + Math.sin(t * 1.3) * 0.08, 0), M.S(600, 0.5, 600)), hex('#3d7fb3'));
   if (cityW && lava > 0.05) { add(M.chain(M.T(0, lava - 0.5, 0), M.S(600, 0.5, 600)), hex('#ff5a1a'), 0.85); for (let j = 0; j < 30; j++) { const a = j * 2.39996, r = 8 + (j * 7.3) % 90; add(M.chain(M.T(hp[0] + Math.cos(a) * r, lava + ((t * 2 + j) % 3) * 0.6, hp[2] - 30 + Math.sin(a) * r), M.S(0.6, 0.6, 0.6)), hex('#ffd24a'), 1); } }
