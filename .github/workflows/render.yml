@@ -39,4 +39,7 @@ jobs:
       - name: Video veroeffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }} (${{ github.event.inputs.quality == 'draft' && 'Entwurf' || 'Final' }})" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
+        run: |
+          TAG="job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}"
+          gh release delete "$TAG" -y --cleanup-tag --repo "${{ github.repository }}" || true
+          gh release create "job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }} (${{ github.event.inputs.quality == 'draft' && 'Entwurf' || 'Final' }})" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
