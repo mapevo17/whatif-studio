@@ -5,22 +5,42 @@ on:
       text:
         description: Satz
         required: true
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null
+          pip install -q kokoro soundfile edge-tts
       - name: Stimmen erzeugen
         env:
           TEXT: ${{ github.event.inputs.text }}
+        run: |
+          mkdir out
+          cat > k.py <<'PY'
+          import os, numpy as np, soundfile as sf
+          from kokoro import KPipeline
+          t = os.environ['TEXT']
+          for lang, voices in [('a', ['am_michael', 'am_adam', 'am_fenrir', 'am_puck', 'am_echo']), ('b', ['bm_george', 'bm_fable'])]:
+              p = KPipeline(lang_code=lang)
+              for v in voices:
+                  parts = [a for _, _, a in p(t, voice=v, speed=1.0)]
+                  sf.write(f'out/kokoro-{v}.wav', np.concatenate(parts), 24000)
+                  print('ok', v)
+          PY
+          python k.py
+          for f in out/*.wav; do ffmpeg -y -loglevel error -i "$f" -b:a 160k "${f%.wav}.mp3" && rm "$f"; done
+          for v in en-US-AndrewNeural en-US-ChristopherNeural; do edge-tts --voice "$v" --text "$TEXT" --write-media "out/edge-$v.mp3" || echo "edge $v blockiert"; done
+          ls -la out
+      - name: Veroeffentlichen
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pip install -q edge-tts
-          mkdir out
-          for v in en-US-AndrewNeural en-US-BrianNeural en-US-ChristopherNeural en-US-GuyNeural en-US-EricNeural en-GB-RyanNeural; do
-            edge-tts --voice "$v" --rate=+0% --text "$TEXT" --write-media "out/$v.mp3"
-          done
-          edge-tts --voice en-US-AndrewNeural --rate=-6% --pitch=-6Hz --text "$TEXT" --write-media "out/en-US-AndrewNeural-tiefer.mp3"
-          edge-tts --voice en-US-ChristopherNeural --rate=-6% --pitch=-4Hz --text "$TEXT" --write-media "out/en-US-ChristopherNeural-tiefer.mp3"
-          ls -la out
           gh release delete stimmproben -y --cleanup-tag --repo "${{ github.repository }}" || true
           gh release create stimmproben out/*.mp3 --title "Stimmproben" --notes "Kostenlose Stimmen zum Vergleichen" --repo "${{ github.repository }}"
