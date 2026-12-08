@@ -80,6 +80,10 @@ const G_FAUNA = {
   island: [['crab', 6, 4, -4, 2, 6, 0.08], ['gull', 5, 8, -20, 14, 12, 0.1, 1]],
   beach: [['crab', 5, 1.5, -6, 0.8, 6, 0.08], ['gull', 6, 8, -20, 14, 12, 0.1, 1], ['dog', 1, -2.5, -12, 0.4, 5, 0.09]],
   cave: [['bat', 10, 0, -10, 3, 9, 0.25, 1]],
+  stoneage_w: [['mammoth', 3, 19, -24, 5, 10, 0.025, 1], ['rhino', 1, -26, -45, 6, 10, 0.03], ['reindeer', 5, 14, 6, 4, 9, 0.05, 1], ['wolf', 3, -12, -18, 3, 7, 0.08, 1]],
+  medieval_w: [['horse', 2, 2.6, -30, 0.5, 18, 0.03], ['dog', 1, 3.2, 4, 0.6, 3, 0.09], ['chicken', 3, -4.4, -4, 0.5, 2, 0.06, 1], ['bird', 4, 0, -30, 14, 12, 0.1, 1]],
+  rome_w: [['horse', 2, 2.8, -24, 0.5, 18, 0.03], ['dog', 1, 3.4, 2, 0.5, 3, 0.09], ['goat', 2, -3.6, -6, 0.5, 3, 0.04, 1]],
+  river_w: [['reindeer', 2, 9, 4, 2, 5, 0.04, 1], ['wolf', 2, -9, 8, 1.5, 3, 0.05, 1]],
   desert: [['camel', 3, 14, -20, 4, 9, 0.03, 1], ['bird', 4, 0, -25, 14, 10, 0.08, 1]]
 };
 const G_FLYERS = ['bird', 'parrot', 'gull', 'bat'];
@@ -148,7 +152,7 @@ const G_CAMP = { stoneage: [['tent', 7, -4], ['meat', -4.5, -9], ['bones', 4, -2
   _bd3(t);
   const i = sceneAt(t), s = SC[i], name = s.world || 'city'; if (!isTerrain(name)) return;
   const anchor = tHero(s.start)[2], hz = tHero(t)[2];
-  gDrawFauna(name, t, s, anchor);
+  gDrawFauna(G_WIN[i] && G_FAUNA[name + '_w'] ? name + '_w' : name, t, s, anchor);
   for (const [k, x, z] of (G_CAMP[name] || [])) { const zz = z; if (Math.abs(zz - hz) < 70) G_PROPS[k](x, zz, t); }
   const st = G_SCENE[i];
   [[2.7, -3.5], [-2.8, 2.5], [3.2, 3.5]].forEach(([x, dz], j) => { const k = st.props[j]; if (k) G_PROPS[k](x, anchor + dz, t); });
@@ -197,3 +201,20 @@ const gFree = (x, z, r) => !BUILDINGS.some(b => Math.abs(x - b[0]) < b[2] / 2 + 
   if (UNIT.test(v.trim())) { lastV = v; return; }
   const m = String(s.text || '').match(/(\d[\d,.]*)\s*(%|°C|°F|degrees|years?|days?|hours?|minutes?|seconds?|km|miles?|meters?|feet|kg|pounds?|people|million|billion)?/i);
   h.value = m && (m[2] || !/^1$/.test(m[1])) ? (m[1] + (m[2] ? ' ' + m[2] : '')).slice(0, 18) : lastV; if (h.value) lastV = h.value; }); }
+
+// ---------- Winter-Modus: geht es um Winter/Schnee/Eis, wird die Welt richtig verschneit ----------
+const G_WINTER_RE = /\b(winter|winters|wintertime|snow|snowy|snowfall|blizzards?|frozen|freez\w*|ice age|icy|frost\w*|invierno|nieve|helad\w*)\b/i;
+const G_WIN_ALL = G_WINTER_RE.test(String(PLAN.title || ''));
+const G_WIN = SC.map(s => ['stoneage', 'medieval', 'rome', 'river'].includes(s.world || '') && (G_WIN_ALL || ['cold', 'snow', 'freeze'].includes(s.event) || G_WINTER_RE.test(String(s.text || ''))));
+{ const _bdW = buildDrawList; buildDrawList = function (t) { _bdW(t); const i = sceneAt(t); if (!G_WIN[i]) return; const hz = tHero(t)[2], an = tHero(SC[i].start)[2];
+  gBox(M.chain(M.T(0, 0, an - 60), M.S(420, 0.045, 440)), C(STICK ? '#eef3f8' : '#cfd9e4'));
+  gBox(M.chain(M.T(0, 0.046, an - 60), M.S(3.0, 0.01, 440)), C('#d3dbe4'));
+  for (let k = 0; k < 40; k++) { const x = (fxRand(k * 3.7) - 0.5) * 70, z = an + 25 - fxRand(k * 5.3) * 110; if (Math.abs(x) < 3.5) continue; gBall(M.chain(M.T(x, 0, z), M.S(1.2 + fxRand(k) * 2.4, 0.35 + fxRand(k * 2) * 0.5, 1.2 + fxRand(k * 9) * 2.2)), C(STICK ? (k % 3 ? '#f4f7fb' : '#e3eaf2') : (k % 3 ? '#dbe3ec' : '#c9d3df'))); }
+  for (let j = 0; j < 170; j++) { const x = ((j * 37.1 + t * 2.2) % 46) - 23, z = hz + ((j * 53.7) % 46) - 32, y = 14 - ((t * 2.6 + j * 7.3) % 15); addA(M.chain(M.T(x + Math.sin(t + j) * 0.4, y, z), M.S(0.11, 0.11, 0.11)), C('#ffffff'), 0.85, 0.5); } }; }
+if (!STICK) { const _mW = mood; mood = function (t) { const m = _mW(t), i = sceneAt(t); if (!G_WIN[i]) return m; const k = 0.75, W = { top: hex('#6f93bd'), bot: hex('#c9d6e3'), sunCol: [0.86, 0.87, 0.92], amb: [0.5, 0.54, 0.6], fog: hex('#c3d0dd') };
+  return { ...m, top: lerp3(m.top, W.top, k), bot: lerp3(m.bot, W.bot, k), sunCol: lerp3(m.sunCol, W.sunCol, k), amb: lerp3(m.amb, W.amb, k), fog: lerp3(m.fog, W.fog, k), fogD: Math.max(m.fogD, 0.0045) }; }; }
+// Winter: weiche dunkle Fläche hinter Titel, Zähler und Untertiteln, damit weiße Schrift auf Schnee lesbar bleibt
+if (!STICK) { const _ovW = overlay; overlay = function (t) { if (!G_WIN[sceneAt(t)]) return _ovW(t); const di = ctx.drawImage;
+  ctx.drawImage = function (...a) { di.apply(ctx, a); ctx.drawImage = di; const W = out.width, H = out.height, g = ctx.createLinearGradient(0, H * 0.28, 0, H * 0.9);
+    g.addColorStop(0, 'rgba(12,22,38,0)'); g.addColorStop(0.2, 'rgba(12,22,38,0.30)'); g.addColorStop(0.8, 'rgba(12,22,38,0.30)'); g.addColorStop(1, 'rgba(12,22,38,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  try { _ovW(t); } finally { ctx.drawImage = di; } }; }
