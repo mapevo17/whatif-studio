@@ -138,3 +138,120 @@ function buildBody() {
 }
 function buildSea() {
   const st = [];
+  pushBox(st, M.chain(M.T(0, -40, 0), M.S(2000, 0.5, 2000)), C('#0b2a45'));
+  return vao(st);
+}
+// Kreuzfahrtschiff als eigenes Mesh (Ursprung = Wasserlinie Mitte, Bug zeigt nach -x)
+const shipMesh = (() => {
+  const a = [], white = C('#f4f6f8'), navy = C('#1f3a5f'), red = C('#b83a3a'), win = C('#2c3e50');
+  pushBox(a, M.chain(M.T(0, -2.5, 0), M.S(64, 2.5, 13)), red);
+  pushBox(a, M.chain(M.T(0, 0, 0), M.S(64, 4.5, 13)), navy);
+  pushTri(a, M.ident(), [-32, -2.5, 6.5], [-40, 4.5, 0], [-32, 4.5, 6.5], navy); pushTri(a, M.ident(), [-32, -2.5, -6.5], [-32, 4.5, -6.5], [-40, 4.5, 0], navy);
+  pushTri(a, M.ident(), [-32, 4.5, 6.5], [-40, 4.5, 0], [-32, 4.5, -6.5], white);
+  for (let d = 0; d < 4; d++) {
+    const len = 58 - d * 7, y = 4.5 + d * 2.6, x = 3 + d * 2;
+    pushBox(a, M.chain(M.T(x, y, 0), M.S(len, 2.6, 12 - d * 0.8)), white);
+    for (let k = -len / 2 + 2; k < len / 2 - 1; k += 2.2) for (const sz of [1, -1]) pushBox(a, M.chain(M.T(x + k, y + 0.9, sz * (6 - d * 0.4 + 0.02)), M.S(1.3, 0.9, 0.06)), win);
+  }
+  for (let k = -20; k <= 20; k += 6) for (const sz of [1, -1]) pushBox(a, M.chain(M.T(k, 5.4, sz * 6.7), M.S(4, 1.4, 1.2)), C('#f39c12'));
+  pushBox(a, M.chain(M.T(14, 15, 0), M.S(5, 6, 4)), red);
+  pushBox(a, M.chain(M.T(14, 20.5, 0), M.S(5.2, 1, 4.2)), C('#222222'));
+  pushBox(a, M.chain(M.T(-18, 15, 0), M.S(8, 2.2, 10.5)), white);
+  pushBox(a, M.chain(M.T(-18, 15.6, 5.27), M.S(7, 1, 0.06)), win);
+  return vao(a);
+})();
+// Wasseroberfläche: dynamisches Gitter rund um einen Mittelpunkt
+const waterMesh = (() => { const va = gl.createVertexArray(); gl.bindVertexArray(va); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24); return { va, buf: b, n: 0 }; })();
+let SEA_STORM = 0;
+function waveH(x, z, t) { const s = 1 + SEA_STORM * 1.8; return s * (0.55 * Math.sin(0.11 * x + 1.0 * t) + 0.4 * Math.sin(0.17 * z - 0.8 * t + 1.3) + 0.22 * Math.sin(0.31 * (x + z) + 1.7 * t)); }
+function updateWater(cx, cz, t, night) {
+  const Nn = 56, size = 420, step = size / Nn, x0 = Math.round(cx / step) * step - size / 2, z0 = Math.round(cz / step) * step - size / 2;
+  const deep = night ? C('#0c2238') : C('#1f5f8b'), crest = night ? C('#2b4f70') : C('#7fc4e0');
+  const data = new Float32Array(Nn * Nn * 6 * 9); let o = 0;
+  const P = (i, j) => { const x = x0 + i * step, z = z0 + j * step; return [x, waveH(x, z, t), z]; };
+  for (let i = 0; i < Nn; i++) for (let j = 0; j < Nn; j++) {
+    const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+    for (const tri of [[a, d, c], [a, c, b]]) {
+      const n = norm(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]))), hgt = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+      const k = clamp((hgt + 1.2) / 2.6, 0, 1), col = lerp3(deep, crest, k * k);
+      for (const p of tri) { data[o++] = p[0]; data[o++] = p[1]; data[o++] = p[2]; data[o++] = n[0]; data[o++] = n[1]; data[o++] = n[2]; data[o++] = col[0]; data[o++] = col[1]; data[o++] = col[2]; }
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, waterMesh.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); waterMesh.n = o / 9;
+}
+
+// ---------- Wohnung: Platz des Helden je nach Tätigkeit ----------
+const HOME_SPOT = {
+  sleep: { pos: [-5.6, 0.95, -2.2], rot: 0, lie: true, sleep: true, lieArms: true },
+  sleep_floor: { pos: [0.6, 0.04, 2.3], rot: 0, lie: true, sleep: true, lieArms: true },
+  sit: { pos: [5.2, 0.05, -3.45], rot: Math.PI, sit: true, camDir: [0.95, 0.3, 0.25] },
+  phone: { pos: [-4.25, 0.05, -1.0], rot: Math.PI / 2, sit: true, phone: true, lookDown: true },
+  eat: { pos: [4.2, 0.05, 1.15], rot: 0, sit: true, eat: true, chew: true },
+  drink: { pos: [4.2, 0.05, 1.15], rot: 0, sit: true, drink: true },
+  chew: { pos: [4.2, 0.05, 1.15], rot: 0, sit: true, chew: true },
+  stand: { pos: [1.4, 0, 1.4], rot: 0.5 }
+};
+function homeSpot(act) { if (HOME_SPOT[act]) return act; if (act === 'walk' || act === 'run') return 'walk'; return 'stand'; }
+function homeHero(t, s, lt) {
+  const act = s.hero || 'stand', sp = homeSpot(act);
+  if (sp === 'walk') { const a = lt * (act === 'run' ? 0.9 : 0.45); return { pos: [0.8 + Math.cos(a) * 2.2, 0, 0.9 + Math.sin(a) * 1.5], rot: Math.atan2(-Math.sin(a) * 2.2, Math.cos(a) * 1.5), amp: act === 'run' ? 0.8 : 0.55, ph: lt * (act === 'run' ? 13 : 8) }; }
+  const S = HOME_SPOT[sp]; return { ...S, amp: 0, ph: lt * 6 };
+}
+// Szenenwechsel mit anderem Platz = harter Schnitt (kein Kameraflug durch Möbel)
+SC.forEach((s, i) => { if (i && s.world === 'home' && SC[i - 1].world === 'home' && homeSpot(s.hero) !== homeSpot(SC[i - 1].hero)) s.cut = true; });
+
+function drawHome(t, s, lt) {
+  const ev = s.event || 'none', night = ev === 'darkness' || ev === 'sun_gone' || s.mood === 'night';
+  // Fenster
+  const sky = night ? C('#14213d') : C('#9fd0ee');
+  add(M.chain(M.T(1.2, 2.25, -5.93), M.S(3.3, 2.3, 0.04)), sky, 1);
+  add(M.chain(M.T(1.2, 2.25, -5.9), M.S(0.08, 2.3, 0.03)), C('#f8f6f0'));
+  add(M.chain(M.T(1.2, 3.35, -5.9), M.S(3.3, 0.08, 0.03)), C('#f8f6f0'));
+  if (night) add(M.chain(M.T(2.3, 3.7, -5.91), M.S(0.45, 0.45, 0.02)), C('#f4f1de'), 1);
+  else add(M.chain(M.T(0.2, 3.5, -5.91), M.S(1.2, 0.4, 0.02)), C('#ffffff'), 0.6);
+  // Lampenschirm (nachts leuchtend)
+  add(M.chain(M.T(-2.9, 1.85, -5.2), M.S(0.6, 0.5, 0.6)), C('#f6e2b3'), night ? 1 : 0.15);
+  // Laptop-Bildschirm
+  add(M.chain(M.T(5.2, 1.68, -5.57), M.RX(-0.25), M.S(1.18, 0.72, 0.02)), C('#9fd3ff'), 0.9);
+  const H = homeHero(t, s, lt);
+  // Kissen (bei "ohne Kissen" weglassen) + Decke
+  const noPillow = /pillow/i.test(PLAN.title || '') && /without|no pillow/i.test(PLAN.title || '');
+  if (!noPillow) add(M.chain(M.T(-5.6, 0.95, -4.85), M.S(2.2, 0.35, 1.0)), C('#ffffff'));
+  const inBed = homeSpot(s.hero) === 'sleep';
+  add(M.chain(M.T(-5.6, 0.95, inBed ? -1.85 : -1.4), M.S(3.55, inBed ? 0.62 : 0.18, inBed ? 3.9 : 3.2)), C(PLAN.blanket || '#4f7cac'));
+  // Teller/Glas auf dem Tisch
+  add(M.chain(M.T(4.6, 1.37, 2.3), M.S(0.3, 0.5, 0.3)), C('#bfe6f5'), 0.3);
+  add(M.chain(M.T(3.9, 1.41, 2.5), M.S(0.5, 0.12, 0.4)), C('#e8a15a'));
+  figure(H.pos[0], H.pos[1], H.pos[2], H.rot, H.ph, HERO, 1.05, { ...H, amp: H.amp, breath: true, lookUp: s.hero === 'look_up', armUp: s.hero === 'point', shiver: s.hero === 'shiver' || ev === 'cold' || ev === 'freeze', scared: s.hero === 'shiver' });
+  // Zzz beim Schlafen
+  if (H.sleep) for (let i = 0; i < 3; i++) { const q = ((lt * 0.5 + i / 3) % 1), hp = H.pos; zLetter(hp[0] + 0.5 + q * 0.7, hp[1] + 1.0 + q * 1.6, hp[2] - 2.4, 0.14 + q * 0.2, 1 - q); }
+  // Kälte: Atemwolken
+  if ((ev === 'cold' || ev === 'freeze') && !H.lie) for (let i = 0; i < 4; i++) { const q = ((lt * 0.8 + i / 4) % 1); addA(M.chain(M.T(H.pos[0] + Math.sin(H.rot) * (0.5 + q), H.pos[1] + 2.3 + q * 0.4, H.pos[2] + Math.cos(H.rot) * (0.5 + q)), M.S(0.3 + q * 0.5, 0.3 + q * 0.5, 0.3 + q * 0.5)), C('#ffffff'), 0.5 * (1 - q)); drawList[drawList.length - 1].mesh = sphereMesh; }
+}
+function zLetter(x, y, z, sc, a) {
+  if (a <= 0.02) return; const col = C('#cfe3ff');
+  addA(M.chain(M.T(x, y + sc, z), M.S(sc, sc * 0.18, 0.05)), col, a, 1);
+  addA(M.chain(M.T(x, y, z), M.S(sc, sc * 0.18, 0.05)), col, a, 1);
+  addA(M.chain(M.T(x, y + sc * 0.09, z), M.RZ(-0.9), M.S(sc * 0.18, sc * 1.25, 0.05)), col, a, 1);
+}
+
+// ---------- Körper-Röntgen ----------
+const BODY_SC = 4;
+const ORGANS = {
+  brain: [0, 2.43, 0.0], heart: [0.12, 1.72, 0.08], lungs: [0, 1.74, 0], stomach: [0.16, 1.4, 0.1], gut: [0, 1.18, 0.08], liver: [-0.16, 1.45, 0.08],
+  muscles: [0.6, 1.5, 0], bones: [0, 1.6, 0], blood: [0, 1.6, 0], eyes: [0, 2.4, 0.3], teeth: [0, 2.24, 0.3], skin: [0, 1.6, 0.25], body: [0, 1.4, 0]
+};
+const organWorld = o => { const p = ORGANS[o] || ORGANS.body; return [p[0] * BODY_SC, p[1] * BODY_SC, p[2] * BODY_SC]; };
+function drawBody(t, s, lt) {
+  const focus = s.organ || 'body', ev = s.event || 'none', S = BODY_SC;
+  const B = (m) => M.chain(M.S(S, S, S), m);
+  const glow = o => (focus === o ? 0.75 + 0.25 * Math.sin(t * 5) : 0.25);
+  const hot = ev === 'heat' || ev === 'fire', cold = ev === 'cold' || ev === 'freeze';
+  const rate = ev === 'pulse' || hot ? 2.6 : s.hero === 'sleep' ? 0.9 : 1.3;
+  // Plattform
+  add(M.chain(M.T(0, -0.2, 0), M.S(9, 0.4, 9)), C('#16324f')); drawList[drawList.length - 1].mesh = sphereMesh;
+  add(M.chain(M.T(0, 0.15, 0), M.S(8.4, 0.05, 8.4)), C('#3fd0ff'), 0.8); drawList[drawList.length - 1].mesh = sphereMesh;
+  // Skelett
+  const bone = C('#f2efe6'), ba = focus === 'bones' ? 1 : 0.55;
+  addA(B(M.chain(M.T(0, 1.05, -0.12), M.S(0.09, 1.05, 0.09))), bone, ba, focus === 'bones' ? 0.4 : 0);
+  for (let r = 0; r < 6; r++) addA(B(M.chain(M.T(0, 1.5 + r * 0.09, -0.02), M.S(0.66 - Math.abs(r - 2.5) * 0.04, 0.035, 0.32))), bone, ba * 0.8, 0);
