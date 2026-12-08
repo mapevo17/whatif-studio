@@ -10,7 +10,7 @@ und die Startzeiten der Soundeffekte.
 import asyncio, json, math, os, re, subprocess, sys
 
 TARGET, MIN = 61.3, 61.05
-FALLBACK = {'en-US-AndrewNeural': 'am_adam', 'en-US-ChristopherNeural': 'am_fenrir'}
+FALLBACK = {'en-US-AndrewNeural': 'am_adam', 'en-US-ChristopherNeural': 'am_fenrir', 'es-MX-JorgeNeural': 'em_alex', 'es-ES-AlvaroNeural': 'em_alex'}
 OUT = 'tts'
 _pipes = {}
 
@@ -59,7 +59,7 @@ def align(text, toks, total):
 def kokoro(text, voice, path):
     import numpy as np, soundfile as sf
     from kokoro import KPipeline
-    lang = 'b' if voice.startswith('b') else 'a'
+    lang = voice[0] if voice[:1] in ('a', 'b', 'e') else 'a'  # a=US, b=UK, e=Spanisch
     if lang not in _pipes:
         _pipes[lang] = KPipeline(lang_code=lang)
     parts, toks, off = [], [], 0.0
