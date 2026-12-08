@@ -166,7 +166,15 @@ def main(job_path, plan_path):
         o = {k: v for k, v in p['s'].items() if k != 'text'}
         o.update({'start': round(start, 3), 'dur': round(nxt - start, 3)})
         scenes.append(o)
-    words = [{'w': w['w'], 'start': round(vs[i] + w['start'], 3), 'end': round(vs[i] + w['end'], 3)} for i, p in enumerate(parts) for w in p['words']]
+    words = []
+    for i, p in enumerate(parts):
+        keys = {norm(k) for k in str(p['s'].get('key') or '').split() if len(norm(k)) > 2}
+        for w in p['words']:
+            o = {'w': w['w'], 'start': round(vs[i] + w['start'], 3), 'end': round(vs[i] + w['end'], 3)}
+            if keys and norm(w['w']) in keys:
+                o['key'] = True
+                keys.discard(norm(w['w']))
+            words.append(o)
     audio = [{'src': p['src'], 'start': round(vs[i], 3), 'volume': 0.85} for i, p in enumerate(parts)]
     for fx in job.get('sfx', []):
         k = min(max(int(fx.get('scene', 0)), 0), n - 1)
