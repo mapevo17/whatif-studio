@@ -70,27 +70,51 @@ const add = (m, col, emi) => drawList.push({ m, col, emi: emi || 0 });
 const STICK = PLAN.style === 'stick' || PLAN.channel === 'stick';
 const INK = hex('#17171a'), HEAD_W = hex('#f6f6f3');
 // base: Fußpunkt-Matrix, legA/legB: Bein-Winkel (vor/zurück), L/R: Arm [vor/zurück, seitlich], tilt: Kopfneigung
+let CUR_WORLD = 'city';
 function stickFigure(base, legA, legB, L, R, tilt, put, ex) {
   ex = ex || {};
-  const sitK = ex.sit ? 1 : 0;
+  const sitK = ex.sit ? 1 : 0, th = 0.13;
+  const sph = (m, col, emi) => { if (ex.alpha != null) drawList.push({ m, col, emi: emi || 0, alpha: ex.alpha, mesh: sphereMesh }); else drawList.push({ m, col, emi: emi || 0, mesh: sphereMesh }); };
   for (const [sx, a] of [[-0.13, legA], [0.13, legB]]) {
-    if (sitK) { put(M.chain(base, M.T(sx, 0.95, 0), M.RX(-1.5), M.T(0, -0.55, 0), M.S(0.11, 0.55, 0.11)), INK); put(M.chain(base, M.T(sx, 0.95, 0.52), M.T(0, -0.95, 0), M.S(0.11, 0.95, 0.11)), INK); continue; }
-    put(M.chain(base, M.T(sx, 1.02, 0), M.RX(a), M.RZ(sx > 0 ? 0.1 : -0.1), M.T(0, -1.02, 0), M.S(0.11, 1.02, 0.11)), INK);
+    if (sitK) { put(M.chain(base, M.T(sx, 0.95, 0), M.RX(-1.5), M.T(0, -0.55, 0), M.S(th, 0.55, th)), INK); put(M.chain(base, M.T(sx, 0.95, 0.52), M.T(0, -0.95, 0), M.S(th, 0.95, th)), INK); continue; }
+    const leg = M.chain(base, M.T(sx, 1.02, 0), M.RX(a), M.RZ(sx > 0 ? 0.1 : -0.1));
+    put(M.chain(leg, M.T(0, -1.02, 0), M.S(th, 1.02, th)), INK);
+    put(M.chain(leg, M.T(0, -1.02, 0.08), M.S(0.2, 0.09, 0.3)), INK); // Fuß
   }
-  put(M.chain(base, M.T(0, 0.98, 0), M.S(0.12, 1.02, 0.12)), INK);
-  for (const [sx, a] of [[-0.06, L], [0.06, R]]) put(M.chain(base, M.T(sx, 1.86, 0), M.RX(a[0]), M.RZ(a[1] + (sx > 0 ? 0.32 : -0.32) + (ex.shiver ? Math.sin((ex.ph || 0) * 40) * 0.06 : 0)), M.T(0, -0.9, 0), M.S(0.1, 0.9, 0.1)), INK);
+  put(M.chain(base, M.T(0, 0.98, 0), M.S(0.14, 1.02, 0.14)), INK);
+  const acc = ex.accent || hex('#e74c3c');
+  // Halstuch in der Heldenfarbe
+  put(M.chain(base, M.T(0, 1.84, 0), M.S(0.4, 0.14, 0.3)), acc);
+  put(M.chain(base, M.T(0.1, 1.62, -0.13), M.RZ(-0.3), M.S(0.12, 0.26, 0.05)), acc);
+  for (const [sx, a] of [[-0.06, L], [0.06, R]]) { const arm = M.chain(base, M.T(sx, 1.86, 0), M.RX(a[0]), M.RZ(a[1] + (sx > 0 ? 0.32 : -0.32) + (ex.shiver ? Math.sin((ex.ph || 0) * 40) * 0.06 : 0)));
+    put(M.chain(arm, M.T(0, -0.9, 0), M.S(0.12, 0.9, 0.12)), INK); sph(M.chain(arm, M.T(0, -0.95, 0), M.S(0.11, 0.11, 0.11)), INK); }
   const head = M.chain(base, M.T(0, 2.43, 0), M.RX(tilt || 0));
-  const hm = M.chain(head, M.S(0.42, 0.42, 0.42));
-  if (ex.alpha != null) drawList.push({ m: hm, col: HEAD_W, emi: 0.3, alpha: ex.alpha, mesh: sphereMesh }); else drawList.push({ m: hm, col: HEAD_W, emi: 0.3, mesh: sphereMesh });
-  const eh = ex.sleep ? 0.015 : 0.075;
-  for (const e2 of [-0.12, 0.12]) put(M.chain(head, M.T(e2, 0.05, 0.38), M.S(0.06, eh, 0.03)), INK);
-  if (ex.scared) put(M.chain(head, M.T(0, -0.16, 0.39), M.S(0.12, 0.08, 0.03)), INK);
+  sph(M.chain(head, M.S(0.44, 0.44, 0.44)), HEAD_W, 0.3);
+  // Gesicht: große Cartoon-Augen mit Glanzpunkt, Augenbrauen, Mund je nach Gefühl
+  const scared = !!ex.scared, sleep = !!ex.sleep;
+  for (const e2 of [-0.14, 0.14]) {
+    if (sleep) { put(M.chain(head, M.T(e2, 0.06, 0.41), M.S(0.11, 0.02, 0.03)), INK); continue; }
+    const eh = scared ? 0.17 : 0.14;
+    sph(M.chain(head, M.T(e2, 0.06, 0.36), M.S(0.065, eh * 0.62, 0.06)), INK);
+    put(M.chain(head, M.T(e2 + 0.02, 0.11, 0.42), M.S(0.035, 0.035, 0.02)), hex('#ffffff'));
+    const brow = scared ? (e2 < 0 ? -0.35 : 0.35) : (e2 < 0 ? 0.15 : -0.15);
+    put(M.chain(head, M.T(e2, scared ? 0.25 : 0.22, 0.4), M.RZ(brow), M.S(0.13, 0.03, 0.03)), INK);
+  }
+  if (scared) sph(M.chain(head, M.T(0, -0.17, 0.39), M.S(0.07, 0.085, 0.04)), INK);
+  else { put(M.chain(head, M.T(0, -0.19, 0.41), M.S(0.12, 0.03, 0.03)), INK); for (const sx of [-1, 1]) put(M.chain(head, M.T(sx * 0.075, -0.165, 0.405), M.RZ(sx * 0.6), M.S(0.06, 0.03, 0.03)), INK); }
+  // Kopfbedeckung je nach Welt
+  const w = CUR_WORLD;
+  if (w === 'rome') { sph(M.chain(head, M.T(0, 0.12, -0.02), M.S(0.47, 0.36, 0.47)), hex('#a9b1ba'), 0.15); put(M.chain(head, M.T(0, 0.4, -0.05), M.S(0.08, 0.26, 0.66)), hex('#d0312d')); }
+  else if (w === 'medieval') { put(M.chain(head, M.T(0, 0.33, 0), M.S(0.62, 0.07, 0.62)), hex('#3e6b34')); put(M.chain(head, M.T(0, 0.36, -0.03), M.RX(-0.25), M.S(0.42, 0.24, 0.42)), hex('#3e6b34')); put(M.chain(head, M.T(0.18, 0.5, -0.08), M.RZ(-0.7), M.S(0.04, 0.36, 0.04)), hex('#c0392b')); }
+  else if (w === 'stoneage') { for (let i = 0; i < 5; i++) put(M.chain(head, M.T((i - 2) * 0.12, 0.36, -0.05), M.RZ((i - 2) * 0.35), M.S(0.07, 0.24, 0.07)), hex('#3b2a1a')); }
+  else if (w === 'snow' || w === 'ice' || w === 'mars') { sph(M.chain(head, M.T(0, 0.18, -0.02), M.S(0.46, 0.32, 0.46)), acc); put(M.chain(head, M.T(0, 0.18, 0), M.S(0.9, 0.1, 0.9)), hex('#f4f4f4')); sph(M.chain(head, M.T(0, 0.52, 0), M.S(0.11, 0.11, 0.11)), hex('#f4f4f4')); }
+  else if (w !== 'body' && w !== 'space') { sph(M.chain(head, M.T(0, 0.2, -0.02), M.S(0.45, 0.28, 0.45)), acc); put(M.chain(head, M.T(0, 0.22, 0.42), M.S(0.5, 0.04, 0.34)), acc); }
 }
 function person(x, y, z, rotY, t, p, scale, ex) {
   ex = ex || {}; scale = scale || 1;
   const sw = ex.still ? 0 : Math.sin(t * (ex.freq || (ex.run ? 14 : 9)) + (p.phase || 0)) * (ex.amp != null ? ex.amp : (ex.run ? 0.9 : 0.6));
   const base = M.chain(M.T(x, 0.22 + y, z), M.RY(rotY), ex.tumble ? M.RX(ex.tumble) : M.ident(), M.S(scale, scale, scale));
-  if (STICK) { const au = ex.armUp ? -2.6 : ex.armsOut ? -1.4 : 0; stickFigure(base, sw, -sw, [-sw * 0.8 + au, 0], [sw * 0.8 + (ex.armsOut ? -1.4 : 0), 0], ex.lookUp ? -0.55 : 0, add, { shiver: ex.shiver, ph: t }); return; }
+  if (STICK) { const au = ex.armUp ? -2.6 : ex.armsOut ? -1.4 : 0; stickFigure(base, sw, -sw, [-sw * 0.8 + au, 0], [sw * 0.8 + (ex.armsOut ? -1.4 : 0), 0], ex.lookUp ? -0.55 : 0, add, { shiver: ex.shiver, ph: t, accent: p.shirt }); return; }
   add(M.chain(base, M.T(-0.22,1.0,0), M.RX(sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
   add(M.chain(base, M.T(0.22,1.0,0), M.RX(-sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
   add(M.chain(base, M.T(0,1.0,0), M.S(0.9,1.05,0.5)), p.shirt);
