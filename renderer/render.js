@@ -12,6 +12,11 @@ const planPath = process.argv[2] || 'plan.json';
 const outPath = process.argv[3] || 'out/video.mp4';
 const preview = process.argv.includes('--preview');
 const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+// Entwurfs-Modus (Tests/Vorschau): 720p und 15 FPS, deutlich schneller. Finale Videos: 1080p, 30 FPS.
+const DRAFT = process.env.QUALITY === 'draft' || (process.env.QUALITY !== 'final' && plan.draft === true);
+if (DRAFT) { plan.width = 720; plan.height = 1280; plan.fps = 15; }
+else { plan.width = 1080; plan.height = 1920; plan.fps = plan.fps || 30; }
+console.log('Qualität:', DRAFT ? 'Entwurf (720p, 15 FPS)' : 'Final (1080p, 30 FPS)');
 const work = path.join(path.dirname(outPath), 'work');
 const framesDir = path.join(work, 'frames');
 fs.rmSync(work, { recursive: true, force: true });
@@ -65,7 +70,7 @@ async function download(src, name) {
   await browser.close();
   const fps = (plan.fps || 30) / step;
   const silent = path.join(work, 'video.mp4');
-  ff(['-framerate', String(fps), '-i', path.join(framesDir, 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-tune', 'animation', '-pix_fmt', 'yuv420p', silent]);
+  ff(['-framerate', String(fps), '-i', path.join(framesDir, 'f%05d.jpg'), '-c:v', 'libx264', ...(DRAFT ? ['-preset', 'veryfast', '-crf', '22'] : ['-preset', 'medium', '-crf', '16', '-tune', 'animation']), '-pix_fmt', 'yuv420p', silent]);
 
   // Ton mischen: Stimme(n), Soundeffekte, Musik – mit Ein-/Ausblenden, ohne Übersteuern
   const tracks = [];
