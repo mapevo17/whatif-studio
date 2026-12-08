@@ -65,10 +65,32 @@ function lavaLevel(t) { let lv = 0; for (const s of SC) if (s.event === 'lava' &
 // =====================================================================
 let drawList = [];
 const add = (m, col, emi) => drawList.push({ m, col, emi: emi || 0 });
+
+// ---------- Strichmännchen-Stil (PLAN.style === 'stick', Kanal Stick Xplained) ----------
+const STICK = PLAN.style === 'stick' || PLAN.channel === 'stick';
+const INK = hex('#17171a'), HEAD_W = hex('#f6f6f3');
+// base: Fußpunkt-Matrix, legA/legB: Bein-Winkel (vor/zurück), L/R: Arm [vor/zurück, seitlich], tilt: Kopfneigung
+function stickFigure(base, legA, legB, L, R, tilt, put, ex) {
+  ex = ex || {};
+  const sitK = ex.sit ? 1 : 0;
+  for (const [sx, a] of [[-0.13, legA], [0.13, legB]]) {
+    if (sitK) { put(M.chain(base, M.T(sx, 0.95, 0), M.RX(-1.5), M.T(0, -0.55, 0), M.S(0.11, 0.55, 0.11)), INK); put(M.chain(base, M.T(sx, 0.95, 0.52), M.T(0, -0.95, 0), M.S(0.11, 0.95, 0.11)), INK); continue; }
+    put(M.chain(base, M.T(sx, 1.02, 0), M.RX(a), M.RZ(sx > 0 ? 0.1 : -0.1), M.T(0, -1.02, 0), M.S(0.11, 1.02, 0.11)), INK);
+  }
+  put(M.chain(base, M.T(0, 0.98, 0), M.S(0.12, 1.02, 0.12)), INK);
+  for (const [sx, a] of [[-0.06, L], [0.06, R]]) put(M.chain(base, M.T(sx, 1.86, 0), M.RX(a[0]), M.RZ(a[1] + (sx > 0 ? 0.32 : -0.32) + (ex.shiver ? Math.sin((ex.ph || 0) * 40) * 0.06 : 0)), M.T(0, -0.9, 0), M.S(0.1, 0.9, 0.1)), INK);
+  const head = M.chain(base, M.T(0, 2.43, 0), M.RX(tilt || 0));
+  const hm = M.chain(head, M.S(0.42, 0.42, 0.42));
+  if (ex.alpha != null) drawList.push({ m: hm, col: HEAD_W, emi: 0.3, alpha: ex.alpha, mesh: sphereMesh }); else drawList.push({ m: hm, col: HEAD_W, emi: 0.3, mesh: sphereMesh });
+  const eh = ex.sleep ? 0.015 : 0.075;
+  for (const e2 of [-0.12, 0.12]) put(M.chain(head, M.T(e2, 0.05, 0.38), M.S(0.06, eh, 0.03)), INK);
+  if (ex.scared) put(M.chain(head, M.T(0, -0.16, 0.39), M.S(0.12, 0.08, 0.03)), INK);
+}
 function person(x, y, z, rotY, t, p, scale, ex) {
   ex = ex || {}; scale = scale || 1;
   const sw = ex.still ? 0 : Math.sin(t * (ex.freq || (ex.run ? 14 : 9)) + (p.phase || 0)) * (ex.amp != null ? ex.amp : (ex.run ? 0.9 : 0.6));
   const base = M.chain(M.T(x, 0.22 + y, z), M.RY(rotY), ex.tumble ? M.RX(ex.tumble) : M.ident(), M.S(scale, scale, scale));
+  if (STICK) { const au = ex.armUp ? -2.6 : ex.armsOut ? -1.4 : 0; stickFigure(base, sw, -sw, [-sw * 0.8 + au, 0], [sw * 0.8 + (ex.armsOut ? -1.4 : 0), 0], ex.lookUp ? -0.55 : 0, add, { shiver: ex.shiver, ph: t }); return; }
   add(M.chain(base, M.T(-0.22,1.0,0), M.RX(sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
   add(M.chain(base, M.T(0.22,1.0,0), M.RX(-sw), M.T(0,-1.0,0), M.S(0.36,1.0,0.4)), p.pants);
   add(M.chain(base, M.T(0,1.0,0), M.S(0.9,1.05,0.5)), p.shirt);
