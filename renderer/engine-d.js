@@ -17,6 +17,20 @@ function figure(x, y, z, rotY, ph, p, sc, ex) {
   if (ex.lie) base = M.chain(base, M.T(0, 0.27, 0), M.RX(-Math.PI / 2));
   if (ex.tilt) base = M.chain(base, M.RX(ex.tilt));
   const amp = ex.amp || 0, sw = Math.sin(ph) * amp;
+  if (STICK) {
+    let L = [-sw * 0.8, 0], R = [sw * 0.8, 0];
+    if (ex.armsOut) { L = [-1.4, 0]; R = [-1.4, 0]; }
+    if (ex.armUp) R = [-2.7, 0.1];
+    if (ex.phone) { L = [-1.15, -0.35]; R = [-1.15, 0.35]; }
+    if (ex.drink || ex.eat) R = [-2.35 + Math.sin(ph * 0.5) * 0.12, 0.45];
+    if (ex.wave) { L = [-2.9, -0.35 + Math.sin(ph * 2) * 0.35]; R = [-2.9, 0.35 - Math.sin(ph * 2) * 0.35]; }
+    if (ex.tread) { L = [-0.35 + Math.sin(ph * 1.6) * 0.25, -0.45]; R = [-0.35 - Math.sin(ph * 1.6) * 0.25, 0.45]; }
+    if (ex.lieArms) { L = [0, -0.15]; R = [0, 0.15]; }
+    const la = ex.tread ? Math.sin(ph * 1.3) * 0.5 : sw, lb = ex.tread ? -Math.sin(ph * 1.3) * 0.5 : -sw;
+    stickFigure(base, la, lb, L, R, ex.lookUp ? -0.55 : ex.lookDown ? 0.4 : 0, put, { sit: ex.sit, shiver: ex.shiver, ph, sleep: ex.sleep, scared: ex.scared, alpha: A });
+    if (ex.phone) { const ph2 = M.chain(base, M.T(0, 1.42, 0.62), M.RX(-0.5)); put(M.chain(ph2, M.S(0.34, 0.6, 0.06)), C('#1c1c1e')); add(M.chain(ph2, M.T(0, 0.04, 0.035), M.S(0.29, 0.52, 0.01)), C('#9fd3ff'), 1); }
+    return;
+  }
   const shoe = C('#2b2b2e');
   // Beine
   if (ex.sit) {
