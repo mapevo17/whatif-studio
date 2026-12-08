@@ -31,6 +31,7 @@ jobs:
           mkdir -p ~/.fonts
           curl -sSL -o ~/.fonts/CrimsonText-Regular.ttf https://github.com/google/fonts/raw/main/ofl/crimsontext/CrimsonText-Regular.ttf
           curl -sSL -o ~/.fonts/CrimsonText-SemiBold.ttf https://github.com/google/fonts/raw/main/ofl/crimsontext/CrimsonText-SemiBold.ttf
+          curl -sSL -o ~/.fonts/CrimsonText-SemiBoldItalic.ttf https://github.com/google/fonts/raw/main/ofl/crimsontext/CrimsonText-SemiBoldItalic.ttf
           curl -sSL -o ~/.fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
           fc-cache -f
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save playwright@1.49.1
