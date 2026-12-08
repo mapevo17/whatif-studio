@@ -157,7 +157,7 @@ function cameraTerrain(world, kind, t, s, lt, k, e) {
 
 // ---------- Anschluss an die bestehende Engine ----------
 { const _wm = worldMesh; worldMesh = function (n) { if (isTerrain(n)) { if (!worlds[n]) worlds[n] = buildTerrain(n); return worlds[n]; } return _wm(n); }; }
-{ const _bd = buildDrawList; buildDrawList = function (t) { const p = sceneProgress(t); if (isTerrain(p.s.world)) { drawList = []; return drawTerrain(t, p.s, p.lt); } return _bd(t); }; }
+{ const _bd = buildDrawList; buildDrawList = function (t) { const p = sceneProgress(t); CUR_WORLD = p.s.world || 'city'; if (isTerrain(p.s.world)) { drawList = []; return drawTerrain(t, p.s, p.lt); } return _bd(t); }; }
 { const _cn = cameraNew; cameraNew = function (world, kind, t, s, lt, k, e) { if (isTerrain(world)) return cameraTerrain(world, kind, t, s, lt, k, e); return _cn(world, kind, t, s, lt, k, e); }; }
 Object.assign(NEW_MOODS, {
   snow: { top: '#4f8fd6', bot: '#cfe0f0', sunCol: [0.95, 0.93, 0.9], amb: [0.5, 0.55, 0.62], fog: '#c9d9ea', fogD: 0.0018 },
