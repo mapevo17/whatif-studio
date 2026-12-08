@@ -239,7 +239,7 @@ function zLetter(x, y, z, sc, a) {
 const BODY_SC = 4;
 const ORGANS = {
   brain: [0, 2.43, 0.0], heart: [0.12, 1.72, 0.08], lungs: [0, 1.74, 0], stomach: [0.16, 1.4, 0.1], gut: [0, 1.18, 0.08], liver: [-0.16, 1.45, 0.08],
-  muscles: [0.6, 1.5, 0], bones: [0, 1.6, 0], blood: [0, 1.6, 0], eyes: [0, 2.4, 0.3], teeth: [0, 2.24, 0.3], skin: [0, 1.6, 0.25], body: [0, 1.4, 0]
+  muscles: [0.3, 1.15, 0], bones: [0, 1.6, 0], blood: [0, 1.6, 0], eyes: [0, 2.4, 0.3], teeth: [0, 2.24, 0.3], skin: [0, 1.6, 0.25], body: [0, 1.4, 0]
 };
 const organWorld = o => { const p = ORGANS[o] || ORGANS.body; return [p[0] * BODY_SC, p[1] * BODY_SC, p[2] * BODY_SC]; };
 function drawBody(t, s, lt) {
@@ -273,7 +273,7 @@ function drawBody(t, s, lt) {
   for (const sx of [-0.14, 0.14]) org('eyes', M.chain(M.T(sx, 2.41, 0.26), M.S(0.07, 0.07, 0.07)), C('#ffffff'), sphereMesh);
   for (let i = 0; i < 6; i++) org('teeth', M.chain(M.T(-0.1 + i * 0.04, 2.21, 0.29), M.S(0.032, 0.05, 0.02)), C('#fbfbf5'));
   // Muskeln an Armen/Beinen
-  if (focus === 'muscles') for (const sx of [-0.6, 0.6, -0.22, 0.22]) { const leg = Math.abs(sx) < 0.3; add(B(M.chain(M.T(sx, leg ? 0.08 : 1.05, 0.04), M.S(0.26, leg ? 0.85 : 0.8, 0.26))), C('#c0392b'), 0.35 + 0.2 * Math.sin(t * 4)); }
+  if (focus === 'muscles') for (const sx of [-0.6, 0.6, -0.22, 0.22]) { const leg = Math.abs(sx) < 0.3; addA(B(M.chain(M.T(sx, leg ? 0.08 : 1.05, 0.04), M.S(0.17, leg ? 0.8 : 0.72, 0.17))), C('#e0473a'), 0.55, 0.45 + 0.25 * Math.sin(t * 4)); drawList[drawList.length - 1].mesh = sphereMesh; }
   // Blutkreislauf
   if (focus === 'blood' || focus === 'heart' || ev === 'pulse') for (let i = 0; i < 26; i++) { const q = ((t * rate * 0.35 + i / 26) % 1), lane = i % 4; const path = [[0.12, 1.72], [lane < 2 ? (lane ? 0.6 : -0.6) : (lane === 2 ? 0.22 : -0.22), lane < 2 ? 1.1 : 0.2]]; const x = lerp(path[0][0], path[1][0], q), y = lerp(path[0][1], path[1][1], q); add(B(M.chain(M.T(x, y, 0.12), M.S(0.035, 0.035, 0.035))), C('#ff3b3b'), 1); drawList[drawList.length - 1].mesh = sphereMesh; }
   // Nervenfunken im Gehirn
@@ -304,7 +304,7 @@ function drawSea(t, s, lt) {
     if (q >= 1) splash(0, hw, 0, lt - 1.6);
   } else {
     const act = s.hero || 'tread', floatBack = act === 'float';
-    if (floatBack) figure(0, hw + 0.1, 1.3, Math.PI, t * 3, HERO, 1.05, { lie: true, lieArms: false, armsOut: true });
+    if (floatBack) figure(0, hw - 1.75 + Math.sin(t * 1.2) * 0.08, 0, Math.PI * 0.85, t * 1.4, HERO, 1.05, { tread: true, lookUp: true });
     else figure(0, hw - 1.95 + Math.sin(t * 2.2) * 0.1, 0, Math.PI * 0.85, t * 3, HERO, 1.05, { tread: true, wave: act === 'point' || act === 'look_up', scared: act === 'shiver', shiver: act === 'shiver' || ev === 'cold' || ev === 'freeze', lookUp: act === 'look_up' });
     // Wasserring um den Helden
     addA(M.chain(M.T(0, hw + 0.03, 0), M.S(0.9, 0.03, 0.9)), C('#e8f7ff'), 0.35, 0.3); drawList[drawList.length - 1].mesh = sphereMesh;
@@ -328,7 +328,7 @@ const boatMesh = (() => { const a = [], o = C('#e8641c'), w = C('#f4f6f8'), d = 
   return vao(a); })();
 function lifebuoy(x, y, z) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(M.chain(M.T(x + Math.cos(a) * 0.55, y, z + Math.sin(a) * 0.55), M.RY(-a), M.S(0.24, 0.24, 0.32)), i % 3 ? C('#ff6b1a') : C('#ffffff')); } }
 function splash(x, y, z, a) { if (a > 1.6) return; for (let i = 0; i < 16; i++) { const an = i * 2.4, sp = 3 + (i % 3); const px = x + Math.cos(an) * sp * a, pz = z + Math.sin(an) * sp * a, py = y + 6 * a - 9 * a * a; if (py < y - 0.5) continue; addA(M.chain(M.T(px, py, pz), M.S(0.35, 0.35, 0.35)), C('#e8f7ff'), 0.8, 0.5); drawList[drawList.length - 1].mesh = sphereMesh; } }
-function rain(cx, cz, t, n) { const e = camState.eye, at = camState.at; const fx = at[0] - e[0], fz = at[2] - e[2], fl = Math.hypot(fx, fz) || 1; const ox = e[0] + fx / fl * 14, oz = e[2] + fz / fl * 14; for (let j = 0; j < n; j++) { const x = ox + ((j * 37.1) % 36) - 18, z = oz + ((j * 53.7) % 36) - 18, y = e[1] + 14 - ((t * 26 + j * 7.3) % 30); addA(M.chain(M.T(x, y, z), M.RZ(0.12), M.S(0.07, 2.2, 0.07)), C('#e6f1fb'), 0.6, 0.4); } }
+function rain(cx, cz, t, n) { const e = camState.eye, at = camState.at; const fx = at[0] - e[0], fz = at[2] - e[2], fl = Math.hypot(fx, fz) || 1; const ox = e[0] + fx / fl * 14, oz = e[2] + fz / fl * 14; for (let j = 0; j < n; j++) { const x = ox + ((j * 37.1) % 36) - 18, z = oz + ((j * 53.7) % 36) - 18, y = e[1] + 14 - ((t * 26 + j * 7.3) % 30); if (Math.hypot(x - e[0], z - e[2]) < 7) continue; addA(M.chain(M.T(x, y, z), M.RZ(0.12), M.S(0.03, 1.3, 0.03)), C('#e6f1fb'), 0.38, 0.4); } }
 
 // ---------- Kameras der neuen Welten ----------
 function cameraNew(world, kind, t, s, lt, k, e) {
@@ -336,7 +336,7 @@ function cameraNew(world, kind, t, s, lt, k, e) {
     const H = homeHero(t, s, lt), hp = H.pos, head = H.lie ? [hp[0], hp[1] + 0.6, hp[2] - 2.3] : H.sit ? [hp[0], 2.2, hp[2]] : [hp[0], 2.3, hp[2]];
     const wide = { eye: [12.5, 10.5, 14.5], at: [0, 1.2, -1], fov: 44 };
     // Nahaufnahmen immer von der offenen Seite (vorne rechts), damit keine Möbel/Wände im Bild stehen
-    const dir = norm(H.lie ? [0.35, 1.0, 0.3] : (H.camDir || [0.62, 0.32, 0.72])), dist = H.lie ? 4.4 : 5.2;
+    const dir = norm(H.lie ? [0.35, 1.0, 0.3] : (H.camDir || [0.62, 0.32, 0.72])), dist = H.lie ? 6.2 : 5.6;
     const front = [head[0] + dir[0] * dist, head[1] + dir[1] * dist, head[2] + dir[2] * dist];
     let c;
     switch (kind) {
@@ -355,10 +355,10 @@ function cameraNew(world, kind, t, s, lt, k, e) {
   }
   if (world === 'body') {
     const f = organWorld(s.organ || 'body'), wide = { eye: [0, 7, 24], at: [0, 6, 0], fov: 46 };
-    const close = { eye: [f[0] + 1.6, f[1] + 0.6, f[2] + 5.5], at: f, fov: 36 };
+    const close = { eye: [f[0] + 2.4, f[1] + 1.0, f[2] + 9.5], at: f, fov: 38 };
     switch (kind) {
       case 'closeup_hero': case 'street_follow': return { eye: [close.eye[0] + Math.sin(lt * 0.3) * 0.8, close.eye[1], close.eye[2]], at: close.at, fov: close.fov };
-      case 'drone_orbit': { const a = -0.6 + k * 1.2, r = 14; return { eye: [f[0] + Math.sin(a) * r, f[1] + 2, f[2] + Math.cos(a) * r], at: f, fov: 42 }; }
+      case 'drone_orbit': { const a = -0.6 + k * 1.2, r = 18; return { eye: [f[0] + Math.sin(a) * r, f[1] + 2, f[2] + Math.cos(a) * r], at: f, fov: 42 }; }
       case 'drone_descend': return { eye: lerp3([6, 16, 22], close.eye, e), at: lerp3([0, 6, 0], f, e), fov: lerp(46, 36, e) };
       case 'frog_up': return { eye: [2, 1.2, 8], at: [0, 8, 0], fov: 56 };
       case 'flyover': return { eye: [lerp(-8, 8, k), f[1] + 1, 9], at: f, fov: 42 };
@@ -378,7 +378,7 @@ function cameraNew(world, kind, t, s, lt, k, e) {
       case 'drone_descend': c = { eye: lerp3([40, 70, 60], [8, hw + 6, 12], e), at: lerp3([sp[0] * 0.5, 0, sp[2] * 0.5], [0, hw, 0], e), fov: 50 }; break;
       case 'drone_orbit': { const a = 0.3 + k * 0.9; c = { eye: [Math.sin(a) * 15, 8, Math.cos(a) * 15], at: [0, 0, -3], fov: 48 }; break; }
       case 'flyover': c = { eye: [sp[0] + lerp(-20, 40, k), 30, sp[2] + 50], at: [sp[0] + lerp(-10, 20, k), 6, sp[2]], fov: 50 }; break;
-      case 'pullback_wide': c = { eye: lerp3([2.2, hw + 1.6, 4.5], [40, 45, 70], e), at: lerp3([0, hw + 0.5, 0], [-10, 0, -20], e), fov: 48 }; break;
+      case 'pullback_wide': c = { eye: lerp3([4.5, hw + 2.4, 8.5], [40, 45, 70], e), at: lerp3([0, hw + 0.5, 0], [-10, 0, -20], e), fov: 48 }; break;
       default: c = { eye: [20, 10, 28], at: [-8, 2, -12], fov: 50 };
     }
     const wh = waveH(c.eye[0], c.eye[2], t); if (c.eye[1] < wh + 0.9) c.eye[1] = wh + 0.9;
@@ -477,7 +477,7 @@ function drawCore(t, s, lt) {
   add(M.chain(M.T(0.3, 0, 0), M.S(0.1, 10.2 + Math.sin(t * 3) * 0.3, 10.2 + Math.sin(t * 3) * 0.3)), C('#ffd25a'), 0.55); drawList[drawList.length - 1].mesh = sphereMesh;
   // Tunnel
   add(M.chain(M.T(0.36, -30.5, 0), M.S(0.04, 61, 0.8)), C('#3b1d10'));
-  { const Hc = coreHero(t, s, lt); for (let j = 0; j < 10; j++) { const yy = Hc.y + 4 - ((t * 18 + j * 1.3) % 10); addA(M.chain(M.T(0.9 + (j % 3) * 0.3, yy, -1.5 + (j % 5) * 0.75), M.S(0.04, 1.6, 0.04)), C('#ffffff'), 0.5, 1); } }
+  { const Hc = coreHero(t, s, lt); for (let j = 0; j < 10; j++) { const yy = Hc.y + 4 - ((t * 18 + j * 1.3) % 10); addA(M.chain(M.T(0.9 + (j % 3) * 0.3, yy, -1.5 + (j % 5) * 0.75), M.S(0.015, 0.6, 0.015)), C('#ffffff'), 0.3, 1); } }
   const H = coreHero(t, s, lt);
   figure(0.6, H.y - 1.2, 0, Math.PI / 2, t * 6, HERO, 0.9, { armsOut: true, scared: true, tilt: Math.sin(t * 1.5) * 0.3 });
 }
