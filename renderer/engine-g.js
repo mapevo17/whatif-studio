@@ -190,3 +190,9 @@ const gFree = (x, z, r) => !BUILDINGS.some(b => Math.abs(x - b[0]) < b[2] / 2 + 
 { const _bdS = buildDrawList; buildDrawList = function (t) { _bdS(t); const s = SC[sceneAt(t)], w = s.world || 'city'; if (w !== 'sea' && w !== 'desert') return; const c = camState.at;
   for (let j = 0; j < 5; j++) { const an = t * 0.3 + j * 1.25; gFlyer(w === 'sea' ? 'gull' : 'bird', c[0] + Math.cos(an) * 14, c[1] + 12 + (j % 2) * 2, c[2] + Math.sin(an) * 14, -an, t * 5 + j); }
 }; }
+
+// Zähler-Absicherung: Wert muss eine Zahl sein (nie MUCH, DAWN ...). Sonst Zahl aus dem Szenentext, sonst letzter gültiger Wert.
+{ let lastV = ''; SC.forEach(s => { const h = s.hud; if (!h || !h.value) return; const v = String(h.value);
+  if (/\d/.test(v) && !/^\d+\s+(twist|twists|choice|choices|world|worlds|thing|things|way|ways|secret|secrets)\b/i.test(v)) { lastV = v; return; }
+  const m = String(s.text || '').match(/(\d[\d,.]*)\s*(%|°C|°F|degrees|years?|days?|hours?|minutes?|seconds?|km|miles?|meters?|feet|kg|pounds?|people|million|billion)?/i);
+  h.value = m ? (m[1] + (m[2] ? ' ' + m[2] : '')).slice(0, 18) : lastV; if (h.value) lastV = h.value; }); }
