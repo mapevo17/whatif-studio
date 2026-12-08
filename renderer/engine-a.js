@@ -86,7 +86,7 @@ void main(){ vec4 w = uM*vec4(aP,1.); vW=w.xyz; vN=normalize(mat3(uM)*aN); vC=aC
 `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vC, vW; in vec4 vL; out vec4 o;
-uniform vec3 uCol, uSun, uSunCol, uAmb, uFog, uEye; uniform float uEmi, uFogD, uShadowOn; uniform sampler2DShadow uSh;
+uniform vec3 uCol, uSun, uSunCol, uAmb, uFog, uEye; uniform float uEmi, uFogD, uShadowOn, uAlpha; uniform sampler2DShadow uSh;
 void main(){
   vec3 c = vC*uCol;
   vec3 p = vL.xyz/vL.w*.5+.5; float s = 0.;
@@ -97,7 +97,7 @@ void main(){
   vec3 lit = c*(uAmb*hemi + uSunCol*d*(.25+.75*s));
   lit = mix(lit, c*1.6, uEmi);
   float f = 1.-exp(-pow(length(vW-uEye)*uFogD, 1.6));
-  o = vec4(mix(lit, uFog, clamp(f,0.,1.)*(1.-uEmi*.7)), 1.);
+  o = vec4(mix(lit, uFog, clamp(f,0.,1.)*(1.-uEmi*.7)), uAlpha);
 }`);
 const depthP = prog(`#version 300 es
 layout(location=0) in vec3 aP; uniform mat4 uL, uM; void main(){ gl_Position=uL*uM*vec4(aP,1.); }`,
@@ -219,7 +219,7 @@ function buildSpace() {
 }
 const cube = (() => { const a = []; pushBox(a, M.ident(), [1,1,1]); return vao(a); })();
 const sphereMesh = (() => { const a = []; pushSphere(a, M.ident(), () => [1,1,1]); return vao(a); })();
-function worldMesh(name) { if (!worlds[name]) worlds[name] = name === 'ocean' ? buildOcean() : name === 'space' ? buildSpace() : buildCity(name); return worlds[name]; }
+function worldMesh(name) { if (!worlds[name]) worlds[name] = name === 'ocean' ? buildOcean() : name === 'space' ? buildSpace() : name === 'home' ? buildHome() : name === 'body' ? buildBody() : name === 'sea' ? buildSea() : name === 'core' ? buildCore() : name === 'dunes' ? buildDunes(false) : name === 'mars' ? buildDunes(true) : buildCity(name); return worlds[name]; }
 worldMesh('city');
 
 // ---------- bewegliche Stadtbewohner ----------
