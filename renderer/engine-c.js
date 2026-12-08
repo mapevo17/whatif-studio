@@ -6,6 +6,7 @@ function cameraFor(t) {
   const { s, lt, k } = sceneProgress(t);
   const world = s.world || 'city', hp = heroAt(t), hx = hp[0], hz = hp[2];
   const kind = s.camera || 'street_follow', e = ease(k);
+  if (NEW_WORLDS.includes(world)) return cameraNew(world, kind, t, s, lt, k, e);
   if (world === 'space') {
     const a = -0.6 + t * 0.06 + (kind === 'pullback_wide' ? -0.4 * e : 0), r = lerp(kind === 'pullback_wide' ? 90 : 110, kind === 'pullback_wide' ? 170 : 95, e);
     return { eye: [Math.sin(a) * r, 22 + e * 10, Math.cos(a) * r], at: [ev2(s) === 'black_hole' ? 25 : 0, 0, ev2(s) === 'black_hole' ? -20 : 0], fov: 52 };
@@ -60,7 +61,8 @@ const MOODS = {
   red:    { top: '#2a0d10', bot: '#c2402a', sunCol: [1.1,0.45,0.3], amb: [0.45,0.25,0.25], fog: '#a83a28', fogD: 0.0065 }
 };
 const EVENT_MOOD = { meteors: 'dusk', asteroid: 'red', fire: 'inferno', flood: 'storm', tornado: 'storm', quake: 'day', darkness: 'night', sun_gone: 'night', freeze: 'ice', cold: 'ice', snow: 'ice', sun_grow: 'heat', heat: 'heat', lava: 'red' };
-function moodOf(s) { if ((s.world || 'city') === 'space') return 'space'; return s.mood || EVENT_MOOD[s.event] || (s.world === 'ice' ? 'ice' : s.world === 'desert' ? 'heat' : 'day'); }
+Object.assign(MOODS, NEW_MOODS);
+function moodOf(s) { const nm = newMoodOf(s); if (nm) return nm; if ((s.world || 'city') === 'space') return 'space'; return s.mood || EVENT_MOOD[s.event] || (s.world === 'ice' ? 'ice' : s.world === 'desert' ? 'heat' : 'day'); }
 function mood(t) {
   const i = sceneAt(t), s = SC[i], cur = MOODS[moodOf(s)];
   const same = i > 0 && (SC[i-1].world || 'city') === (s.world || 'city');
@@ -72,13 +74,20 @@ function mood(t) {
 // =====================================================================
 //  RENDERN
 // =====================================================================
-function drawObjs(uM, uCol, uEmi, list, world) {
+function drawObjs(uM, uCol, uEmi, list, world, uAlpha) {
+  if (uAlpha) gl.uniform1f(uAlpha, 1);
   if (world) { gl.bindVertexArray(world.va); gl.uniformMatrix4fv(uM, false, M.ident()); if (uCol) gl.uniform3f(uCol,1,1,1); if (uEmi) gl.uniform1f(uEmi,0); gl.drawArrays(gl.TRIANGLES, 0, world.n); }
   let bound = null;
-  for (const o of list) {
-    const mesh = o.mesh || cube; if (mesh !== bound) { gl.bindVertexArray(mesh.va); bound = mesh; }
-    gl.uniformMatrix4fv(uM, false, o.m); if (uCol) gl.uniform3fv(uCol, o.col); if (uEmi) gl.uniform1f(uEmi, o.emi);
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+  const one = o => { const mesh = o.mesh || cube; if (mesh !== bound) { gl.bindVertexArray(mesh.va); bound = mesh; } gl.uniformMatrix4fv(uM, false, o.m); if (uCol) gl.uniform3fv(uCol, o.col); if (uEmi) gl.uniform1f(uEmi, o.emi); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); };
+  for (const o of list) if (!(o.alpha < 1)) one(o);
+  // Durchsichtiges zuletzt, von hinten nach vorne
+  const tr = list.filter(o => o.alpha < 1);
+  if (tr.length && uAlpha) {
+    const e = camState.eye, d = o => (o.m[12]-e[0])**2 + (o.m[13]-e[1])**2 + (o.m[14]-e[2])**2;
+    tr.sort((a, b) => d(b) - d(a));
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (const o of tr) { gl.uniform1f(uAlpha, o.alpha); one(o); }
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(uAlpha, 1);
   }
 }
 function render3D(t) {
@@ -94,7 +103,7 @@ function render3D(t) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFB); gl.viewport(0,0,SHS,SHS);
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false,false,false,false);
     gl.useProgram(depthP); gl.uniformMatrix4fv(gl.getUniformLocation(depthP,'uL'), false, LP);
-    drawObjs(gl.getUniformLocation(depthP,'uM'), null, null, drawList.filter(o => !o.emi), world);
+    drawObjs(gl.getUniformLocation(depthP,'uM'), null, null, drawList.filter(o => !o.emi && !(o.alpha < 1)), world);
     gl.colorMask(true,true,true,true);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H);
@@ -109,7 +118,7 @@ function render3D(t) {
   gl.uniform3fv(U('uSun'), space ? norm([-0.8, 0.2, -0.6]) : md.sun); gl.uniform3fv(U('uSunCol'), md.sunCol); gl.uniform3fv(U('uAmb'), md.amb);
   gl.uniform3fv(U('uFog'), md.fog); gl.uniform1f(U('uFogD'), md.fogD); gl.uniform3fv(U('uEye'), cam.eye); gl.uniform1f(U('uShadowOn'), space ? 0 : 1);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(U('uSh'), 0);
-  drawObjs(U('uM'), U('uCol'), U('uEmi'), drawList, world);
+  drawObjs(U('uM'), U('uCol'), U('uEmi'), drawList, world, U('uAlpha'));
   gl.finish();
 }
 
