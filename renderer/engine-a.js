@@ -5,9 +5,9 @@
 // =====================================================================
 const PLAN = window.PLAN;
 const W = PLAN.width || 1080, H = PLAN.height || 1920, FPS = PLAN.fps || 30;
-const glc = document.getElementById('gl');
+const glc = document.getElementById('gl'); glc.width = W; glc.height = H;
 const gl = glc.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
-const out = document.getElementById('out');
+const out = document.getElementById('out'); out.width = W; out.height = H;
 const ctx = out.getContext('2d');
 
 // ---------- Zufall (deterministisch pro Video) ----------
