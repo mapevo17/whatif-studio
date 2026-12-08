@@ -192,7 +192,8 @@ const gFree = (x, z, r) => !BUILDINGS.some(b => Math.abs(x - b[0]) < b[2] / 2 + 
 }; }
 
 // Zähler-Absicherung: Wert muss eine Zahl sein (nie MUCH, DAWN ...). Sonst Zahl aus dem Szenentext, sonst letzter gültiger Wert.
-{ let lastV = ''; SC.forEach(s => { const h = s.hud; if (!h || !h.value) return; const v = String(h.value);
-  if (/\d/.test(v) && !/^\d+\s+(twist|twists|choice|choices|world|worlds|thing|things|way|ways|secret|secrets)\b/i.test(v)) { lastV = v; return; }
+{ let lastV = ''; SC.forEach(s => { const h = s.hud; if (!h || !h.value) return; h.value = String(h.value).replace(/^(-?\d[\d,.]*)\s*([CF])$/i, (a, n, u) => n + ' °' + u.toUpperCase()); const v = String(h.value);
+  const UNIT = /^[~$€£-]?\d[\d,.]*\s*(k|m|bn)?\s*((%|°c|°f|c|f|degrees?|years?|yrs?|months?|weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|s|km|km\/h|kph|mph|miles?|m|meters?|metres?|cm|feet|ft|inches|kg|g|lbs?|pounds?|tons?|tonnes?|liters?|litres?|l|calories|kcal|people|persons|men|women|soldiers|workers|slaves|gladiators|fighters|deaths?|dead|lives|homes|houses|buildings|ships|coins|dollars|times|x|ad|bc|bce|ce|k|million|billion|trillion|bpm|volts|watts|psi|atm|bar|db|decibels)(\s*\/\s*[a-z]+)?)?\s*(ad|bc)?$/i;
+  if (UNIT.test(v.trim())) { lastV = v; return; }
   const m = String(s.text || '').match(/(\d[\d,.]*)\s*(%|°C|°F|degrees|years?|days?|hours?|minutes?|seconds?|km|miles?|meters?|feet|kg|pounds?|people|million|billion)?/i);
-  h.value = m ? (m[1] + (m[2] ? ' ' + m[2] : '')).slice(0, 18) : lastV; if (h.value) lastV = h.value; }); }
+  h.value = m && (m[2] || !/^1$/.test(m[1])) ? (m[1] + (m[2] ? ' ' + m[2] : '')).slice(0, 18) : lastV; if (h.value) lastV = h.value; }); }
