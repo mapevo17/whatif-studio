@@ -1,0 +1,26 @@
+name: Stimmproben
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: Satz
+        required: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stimmen erzeugen
+        env:
+          TEXT: ${{ github.event.inputs.text }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q edge-tts
+          mkdir out
+          for v in en-US-AndrewNeural en-US-BrianNeural en-US-ChristopherNeural en-US-GuyNeural en-US-EricNeural en-GB-RyanNeural; do
+            edge-tts --voice "$v" --rate=+0% --text "$TEXT" --write-media "out/$v.mp3"
+          done
+          edge-tts --voice en-US-AndrewNeural --rate=-6% --pitch=-6Hz --text "$TEXT" --write-media "out/en-US-AndrewNeural-tiefer.mp3"
+          edge-tts --voice en-US-ChristopherNeural --rate=-6% --pitch=-4Hz --text "$TEXT" --write-media "out/en-US-ChristopherNeural-tiefer.mp3"
+          ls -la out
+          gh release delete stimmproben -y --cleanup-tag --repo "${{ github.repository }}" || true
+          gh release create stimmproben out/*.mp3 --title "Stimmproben" --notes "Kostenlose Stimmen zum Vergleichen" --repo "${{ github.repository }}"
