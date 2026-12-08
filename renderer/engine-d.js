@@ -342,3 +342,115 @@ function cameraNew(world, kind, t, s, lt, k, e) {
     switch (kind) {
       case 'drone_descend': c = { eye: lerp3([16, 17, 18], [hp[0] + 6, 5.5, hp[2] + 7], e), at: lerp3([0, 0, -1], head, e), fov: 46 }; break;
       case 'drone_orbit': { const a = 0.35 + k * 0.7; c = { eye: [Math.sin(a) * 17, 11, Math.cos(a) * 17], at: [0, 1.4, -1], fov: 44 }; break; }
+      case 'flyover': c = { eye: [lerp(-2, 12, k), 9, 13], at: [lerp(-4, 3, k), 1.2, -2], fov: 48 }; break;
+      case 'street_follow': c = { eye: [hp[0] + 4.2, 3.6, hp[2] + 5.2], at: [hp[0], 1.4, hp[2] - 0.5], fov: 46 }; break;
+      case 'closeup_hero': c = { eye: front, at: [head[0], head[1] - 0.35, head[2]], fov: 38 }; break;
+      case 'frog_up': { const fd = H.camDir || [0.45, 0, 0.9]; c = { eye: [hp[0] + fd[0] * 4.6, 0.8, hp[2] + fd[2] * 4.6], at: [hp[0], H.lie ? 1.2 : 2.4, hp[2] - 0.3], fov: 54 }; break; }
+      case 'pullback_wide': c = { eye: lerp3(front, wide.eye, e), at: lerp3(head, wide.at, e), fov: lerp(38, 44, e) }; break;
+      default: c = wide;
+    }
+    // nie hinter die Wände
+    c.eye = [Math.max(c.eye[0], -6.8), c.eye[1], Math.max(c.eye[2], -4.8)];
+    return c;
+  }
+  if (world === 'body') {
+    const f = organWorld(s.organ || 'body'), wide = { eye: [0, 7, 24], at: [0, 6, 0], fov: 46 };
+    const close = { eye: [f[0] + 1.6, f[1] + 0.6, f[2] + 5.5], at: f, fov: 36 };
+    switch (kind) {
+      case 'closeup_hero': case 'street_follow': return { eye: [close.eye[0] + Math.sin(lt * 0.3) * 0.8, close.eye[1], close.eye[2]], at: close.at, fov: close.fov };
+      case 'drone_orbit': { const a = -0.6 + k * 1.2, r = 14; return { eye: [f[0] + Math.sin(a) * r, f[1] + 2, f[2] + Math.cos(a) * r], at: f, fov: 42 }; }
+      case 'drone_descend': return { eye: lerp3([6, 16, 22], close.eye, e), at: lerp3([0, 6, 0], f, e), fov: lerp(46, 36, e) };
+      case 'frog_up': return { eye: [2, 1.2, 8], at: [0, 8, 0], fov: 56 };
+      case 'flyover': return { eye: [lerp(-8, 8, k), f[1] + 1, 9], at: f, fov: 42 };
+      case 'pullback_wide': return { eye: lerp3(close.eye, wide.eye, e), at: lerp3(f, wide.at, e), fov: lerp(36, 46, e) };
+      default: return wide;
+    }
+  }
+  if (world === 'core') return cameraCore(kind, t, s, lt, k, e);
+  if (world === 'dunes' || world === 'mars') return cameraDunes(kind, t, s, lt, k, e);
+  if (world === 'sea') {
+    const hw = waveH(0, 0, t), sp = SHIP_POS(t);
+    let c;
+    switch (kind) {
+      case 'closeup_hero': c = { eye: [3.0, hw + 1.5, 6.2], at: [0, hw + 0.3, 0], fov: 40 }; break;
+      case 'street_follow': c = { eye: [3.5, hw + 2.6, 8], at: [-4, hw + 1, -6], fov: 50 }; break;
+      case 'frog_up': c = { eye: [3, hw + 1.0, 6], at: [sp[0] + 10, 12, sp[2]], fov: 58 }; break;
+      case 'drone_descend': c = { eye: lerp3([40, 70, 60], [8, hw + 6, 12], e), at: lerp3([sp[0] * 0.5, 0, sp[2] * 0.5], [0, hw, 0], e), fov: 50 }; break;
+      case 'drone_orbit': { const a = 0.3 + k * 0.9; c = { eye: [Math.sin(a) * 15, 8, Math.cos(a) * 15], at: [0, 0, -3], fov: 48 }; break; }
+      case 'flyover': c = { eye: [sp[0] + lerp(-20, 40, k), 30, sp[2] + 50], at: [sp[0] + lerp(-10, 20, k), 6, sp[2]], fov: 50 }; break;
+      case 'pullback_wide': c = { eye: lerp3([2.2, hw + 1.6, 4.5], [40, 45, 70], e), at: lerp3([0, hw + 0.5, 0], [-10, 0, -20], e), fov: 48 }; break;
+      default: c = { eye: [20, 10, 28], at: [-8, 2, -12], fov: 50 };
+    }
+    const wh = waveH(c.eye[0], c.eye[2], t); if (c.eye[1] < wh + 0.9) c.eye[1] = wh + 0.9;
+    return c;
+  }
+  return null;
+}
+// Stimmungen für die neuen Welten
+const NEW_MOODS = {
+  room: { top: '#2b2f3a', bot: '#4a5160', sunCol: [1.05, 0.98, 0.9], amb: [0.62, 0.6, 0.58], fog: '#4a5160', fogD: 0.0 },
+  room_night: { top: '#0b0f1c', bot: '#1a2236', sunCol: [0.35, 0.38, 0.55], amb: [0.28, 0.27, 0.36], fog: '#1a2236', fogD: 0.0 },
+  lab: { top: '#04070f', bot: '#0e2038', sunCol: [0.7, 0.85, 1.0], amb: [0.45, 0.55, 0.7], fog: '#0e2038', fogD: 0.004 },
+  sea_day: { top: '#4f93cf', bot: '#cfe6f5', sunCol: [1.05, 1.0, 0.92], amb: [0.55, 0.6, 0.68], fog: '#bcd9ec', fogD: 0.0035 },
+  sea_night: { top: '#03060f', bot: '#14213d', sunCol: [0.3, 0.36, 0.55], amb: [0.2, 0.24, 0.36], fog: '#0e1830', fogD: 0.0055 },
+  sea_storm: { top: '#3b444f', bot: '#7d8894', sunCol: [0.6, 0.64, 0.7], amb: [0.42, 0.46, 0.52], fog: '#6f7a86', fogD: 0.007 }
+};
+function newMoodOf(s) {
+  const w = s.world, ev = s.event || 'none', night = ev === 'darkness' || ev === 'sun_gone' || s.mood === 'night';
+  if (w === 'home') return night ? 'room_night' : 'room';
+  if (w === 'body') return 'lab';
+  if (w === 'sea') return ev === 'storm' ? 'sea_storm' : night ? 'sea_night' : 'sea_day';
+  if (w === 'core') return 'core';
+  if (w === 'mars') return 'mars';
+  if (w === 'dunes') return ev === 'heat' ? 'dunes_heat' : (ev === 'storm' ? 'storm' : 'dunes');
+  if (ev === 'tsunami') return 'tsunami';
+  if (['rain','lightning','storm'].includes(ev)) return 'storm';
+  if (ev === 'volcano') return 'volcano';
+  return null;
+}
+
+// =====================================================================
+//  ZUSATZ-EREIGNISSE IN DER STADT: Regen, Blitz, Vulkan, Tsunami, Treibsand
+// =====================================================================
+const volcanoMesh = (() => {
+  const a = [], rock = C('#5b4a42'), dark = C('#3e322d'), n = 10, R = 60, Rt = 12, Hh = 55;
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, j = (i % 2 ? 1 : 0.92);
+    const p0 = [Math.cos(a0) * R, 0, Math.sin(a0) * R], p1 = [Math.cos(a1) * R, 0, Math.sin(a1) * R];
+    const q0 = [Math.cos(a0) * Rt * j, Hh, Math.sin(a0) * Rt * j], q1 = [Math.cos(a1) * Rt, Hh, Math.sin(a1) * Rt];
+    pushTri(a, M.ident(), p0, q0, q1, i % 2 ? rock : dark); pushTri(a, M.ident(), p0, q1, p1, i % 2 ? rock : dark);
+    pushTri(a, M.ident(), q0, [0, Hh - 6, 0], q1, C('#2a201c'));
+  }
+  return vao(a);
+})();
+function heroSink(t, s) { return (s.event === 'quicksand') ? Math.min((t - s.start) * 0.32, 1.7) : 0; }
+function cityExtras(t, s, lt, hp, world) {
+  const ev = s.event || 'none';
+  // Regen (auch Blitz und Tsunami bringen Regen)
+  if (ev === 'rain' || ev === 'lightning' || ev === 'tsunami' || ev === 'storm') rain(hp[0], hp[2] - 10, t, 320);
+  // Blitz: alle ~2,5 s ein Einschlag in der Nähe
+  if (ev === 'lightning') { const cyc = (lt + 0.4) % 2.6; if (cyc < 0.25) { const n = Math.floor((lt + 0.4) / 2.6), bx = hp[0] + Math.sin(n * 7.1) * 25, bz = hp[2] - 25 - (n % 3) * 12; let y = 80, x = bx, z = bz; for (let i = 0; i < 9; i++) { const ny = y - 9.5, nx = bx + Math.sin(i * 3.7 + n) * 3, nz = bz + Math.cos(i * 2.3 + n) * 2; const mx = (x + nx) / 2, my = (y + ny) / 2, mz = (z + nz) / 2, len = Math.hypot(nx - x, ny - y, nz - z); add(M.chain(M.T(mx, my - len / 2, mz), M.RZ(Math.atan2(nx - x, ny - y) * -1), M.S(0.5, len, 0.5)), C('#f4f7ff'), 1); x = nx; y = ny; z = nz; } } }
+  // Vulkan im Hintergrund
+  if (ev === 'volcano') {
+    const vx = HERO_X - 3.4, vz = hp[2] - 270, VS = 1.6;
+    drawList.push({ m: M.chain(M.T(vx, 0, vz), M.S(VS, VS, VS)), col: [1, 1, 1], emi: 0, mesh: volcanoMesh });
+    add(M.chain(M.T(vx, 49.5 * VS, vz), M.S(20 * VS, 1.5, 20 * VS)), C('#ff5a1a'), 1); drawList[drawList.length - 1].mesh = sphereMesh;
+    for (let k = 0; k < 5; k++) { const a = k * 1.26 + 0.3; const L = Math.min(1, lt / 4) * 50; add(M.chain(M.T(vx + Math.cos(a) * 14 * VS, 54 * VS, vz + Math.sin(a) * 14 * VS), M.RY(-a), M.RZ(-0.82), M.T(0, -L * VS, 0), M.S(3.5, L * VS, 2)), C('#ff7a1a'), 1); }
+    for (let j = 0; j < 12; j++) { const q = ((lt * 0.18 + j / 12) % 1), r = 8 + q * 40; add(M.chain(M.T(vx + Math.sin(j * 2.1) * q * 40, 90 + q * 120, vz + Math.cos(j * 1.7) * q * 30), M.S(r * 1.4, r * 1.1, r * 1.4)), j % 2 ? C('#3a3433') : C('#5a5250')); drawList[drawList.length - 1].mesh = sphereMesh; }
+    for (let j = 0; j < 10; j++) { const q = ((lt * 0.6 + j * 0.37) % 2.2); const bx = vx + Math.cos(j * 2.4) * q * 28, bz = vz + Math.sin(j * 2.4) * q * 28 + q * 30, by = 88 + 60 * q - 18 * q * q; if (by > 0) { add(M.chain(M.T(bx, by, bz), M.S(2.2, 2.2, 2.2)), C('#ff9a2a'), 1); drawList[drawList.length - 1].mesh = sphereMesh; } }
+  }
+  // Tsunami-Welle rollt auf die Stadt zu
+  if (ev === 'tsunami') {
+    const q = ease(lt / Math.max(2, s.dur)), wz = hp[2] - lerp(260, 50, q), Hh = lerp(40, 68, q);
+    add(M.chain(M.T(hp[0], 0, wz), M.S(420, Hh, 26)), C('#2a6a99'));
+    add(M.chain(M.T(hp[0], 0, wz + 13.2), M.S(420, Hh * 0.9, 0.5)), C('#4a9ccc'));
+    add(M.chain(M.T(hp[0], Hh * 0.55, wz + 12), M.RX(-0.5), M.S(420, Hh * 0.5, 10)), C('#3f86b8'));
+    add(M.chain(M.T(hp[0], Hh, wz + 5), M.S(420, 3, 16)), C('#eaf6ff'), 0.4);
+    for (let j = 0; j < 30; j++) { const x = hp[0] - 120 + j * 8.3, y = Hh + 2 + Math.sin(t * 3 + j) * 2; add(M.chain(M.T(x, y, wz + 8 + Math.sin(j) * 3), M.S(4, 2.5, 4)), C('#ffffff'), 0.3); drawList[drawList.length - 1].mesh = sphereMesh; }
+  }
+  // Treibsand: dunkle, nasse Sandmulde um den Helden
+  if (ev === 'quicksand') { add(M.chain(M.T(hp[0], 0.02, hp[2]), M.S(4.2, 0.05, 4.2)), C('#8a6a3a')); drawList[drawList.length - 1].mesh = sphereMesh; add(M.chain(M.T(hp[0], 0.04, hp[2]), M.S(2.4, 0.05, 2.4)), C('#6e5530')); drawList[drawList.length - 1].mesh = sphereMesh; }
+}
+
+// =====================================================================
+//  ERD-QUERSCHNITT (core): halbe Erde mit Schichten und Tunnel
