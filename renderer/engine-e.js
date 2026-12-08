@@ -8,10 +8,12 @@ const TERRAIN_WORLDS = ['snow', 'jungle', 'cave', 'island', 'beach', 'river', 'm
 NEW_WORLDS.push(...TERRAIN_WORLDS);
 const isTerrain = w => TERRAIN_WORLDS.includes(w);
 const tHero = t => [0, 0, heroZ[fIdx(t)] - 92];
+const T_CROWNS = {}; let T_CUR = null; // Baumkronen je Welt (Kamera darf nicht hinein)
 
 // ---------- kleine Bausteine ----------
 function tPine(st, x, z, s, snow) { const tr = C('#5a3d26'), g = C(snow ? '#2f5d45' : '#2e6b3a'), w = C('#f4f8fb');
   pushBox(st, M.chain(M.T(x, 0, z), M.S(0.5 * s, 1.6 * s, 0.5 * s)), tr);
+  if (T_CUR) { T_CUR.push([x, 2.2 * s, z, 2.4 * s]); T_CUR.push([x, 4.2 * s, z, 1.6 * s]); }
   for (let i = 0; i < 3; i++) { const y = (1.2 + i * 1.3) * s, r = (2.2 - i * 0.6) * s; pushRoof(st, M.chain(M.T(x, y, z), M.S(r, 1.8 * s, r)), g); pushRoof(st, M.chain(M.T(x, y, z), M.RY(Math.PI / 2), M.S(r, 1.8 * s, r)), g); if (snow) pushRoof(st, M.chain(M.T(x, y + 1.05 * s, z), M.S(r * 0.42, 0.75 * s, r * 0.42)), w); } }
 function tPalm(st, x, z, s) { const tr = C('#8a6a43'), g = C('#3f9a46');
   for (let i = 0; i < 6; i++) pushBox(st, M.chain(M.T(x + i * 0.18 * s, i * 0.9 * s, z), M.RZ(-0.12), M.S(0.42 * s, 0.95 * s, 0.42 * s)), tr);
@@ -19,6 +21,7 @@ function tPalm(st, x, z, s) { const tr = C('#8a6a43'), g = C('#3f9a46');
 function tJungleTree(st, x, z, s) { const tr = C('#5b4128'), g = [C('#2f7d34'), C('#3d9440'), C('#276b2d')];
   pushBox(st, M.chain(M.T(x, 0, z), M.S(0.8 * s, 7 * s, 0.8 * s)), tr);
   for (let i = 0; i < 4; i++) pushSphere(st, M.chain(M.T(x + Math.sin(i * 2.1) * 1.6 * s, (6.5 + (i % 2) * 1.2) * s, z + Math.cos(i * 2.1) * 1.6 * s), M.S(2.4 * s, 1.8 * s, 2.4 * s)), () => g[i % 3]);
+  if (T_CUR) for (let i = 0; i < 4; i++) T_CUR.push([x + Math.sin(i * 2.1) * 1.6 * s, (6.5 + (i % 2) * 1.2) * s, z + Math.cos(i * 2.1) * 1.6 * s, 2.6 * s]);
   for (let i = 0; i < 3; i++) pushBox(st, M.chain(M.T(x + (i - 1) * 0.9, 0, z + 1.2), M.RZ((i - 1) * 0.5), M.S(0.12, 2.2 * s, 1.1)), g[(i + 1) % 3]); }
 function tRock(st, x, z, s, col) { pushSphere(st, M.chain(M.T(x, 0.25 * s, z), M.RY(x * 0.7 + z), M.S(1.5 * s, 1.0 * s, 1.2 * s)), () => col); }
 function tMountain(st, x, z, r, h, col, cap) { const n = 7; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; const p0 = [x + Math.cos(a0) * r, 0, z + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, 0, z + Math.sin(a1) * r], top = [x, h, z];
@@ -29,7 +32,7 @@ function tColumn(st, x, z, h, col) { pushBox(st, M.chain(M.T(x, 0, z), M.S(1.3, 
 
 // ---------- Welt-Bau ----------
 function buildTerrain(name) {
-  const st = []; const keep = seed; seed = 23 + name.length;
+  const st = []; const keep = seed; seed = 23 + name.length; T_CUR = T_CROWNS[name] = [];
   const G = { snow: ['#e2ebf4', '#d2dfec'], jungle: ['#3f7a3a', '#346b30'], cave: ['#4a4038', '#3d342d'], island: ['#ead39f', '#dfc58c'], beach: ['#ecd9a9', '#e2cc94'], river: ['#6f9a52', '#628c48'], medieval: ['#6f8f4e', '#64834a'], rome: ['#cdb88e', '#c2ab7f'], stoneage: ['#7d8a52', '#717d4a'] }[name];
   const g1 = C(G[0]), g2 = C(G[1]);
   const water = name === 'island' || name === 'beach';
@@ -93,7 +96,7 @@ function buildTerrain(name) {
     pushBox(st, M.chain(M.T(4, 0, -12), M.S(2.2, 0.3, 2.2)), C('#6b6358'));
     for (let i = 0; i < 3; i++) { const x = 9 + i * 3.5, z = -18 - i * 2; pushRoof(st, M.chain(M.T(x, 0, z), M.S(3, 3.4, 3)), C('#8a6b47')); pushRoof(st, M.chain(M.T(x, 0, z), M.RY(Math.PI / 2), M.S(3, 3.4, 3)), C('#7a5d3d')); }
   }
-  seed = keep; return vao(st);
+  seed = keep; T_CUR = null; return vao(st);
 }
 
 // ---------- Figuren, Ereignisse ----------
@@ -152,6 +155,8 @@ function cameraTerrain(world, kind, t, s, lt, k, e) {
   }
   if (cave) { c.eye[0] = clamp(c.eye[0], -5, 5); c.eye[1] = clamp(c.eye[1], 1.2, 8.5); c.at[1] = Math.min(c.at[1], 8); }
   if (world === 'island' || world === 'beach') c.eye[1] = Math.max(c.eye[1], 0.8);
+  // Kamera nie in einer Baumkrone: Richtung Held schieben, bis frei
+  const cr = T_CROWNS[world]; if (cr && cr.length) for (let k = 0; k < 14; k++) { const e0 = c.eye; if (!cr.some(q => Math.hypot(e0[0] - q[0], e0[1] - q[1], e0[2] - q[2]) < q[3] + 0.7)) break; c.eye = lerp3(c.eye, c.at, 0.15); }
   return c;
 }
 
