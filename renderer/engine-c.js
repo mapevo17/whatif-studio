@@ -125,7 +125,7 @@ function render3D(t) {
 // ---------- 2D: Titel, Live-Zähler, Untertitel ----------
 const WORDS = PLAN.words || [];
 // Untertitel in Zeilen zu max. 5 Wörtern, Satzende bricht um
-const LINES = []; { let cur = []; WORDS.forEach((w, i) => { cur.push(w); const end = /[.?!]$/.test(w.w) || cur.length >= 5 || i === WORDS.length - 1; if (end) { LINES.push(cur); cur = []; } }); }
+const LINES = []; { let cur = []; WORDS.forEach((w, i) => { cur.push(w); const len = cur.reduce((a, x) => a + x.w.length + 1, 0), nx = WORDS[i + 1]; const end = /[.?!]$/.test(w.w) || cur.length >= 5 || (nx && len + nx.w.length > 24) || i === WORDS.length - 1; if (end) { LINES.push(cur); cur = []; } }); }
 function overlay(t) {
   const { s, lt } = sceneProgress(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(glc, 0, 0);
@@ -163,6 +163,7 @@ function overlay(t) {
     const line = LINES.find(l => t >= l[0].start - 0.05 && t <= l[l.length - 1].end + 0.25);
     if (line) {
       ctx.textAlign = 'left'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.font = '600 76px "Crimson Text", serif';
+      { const tw = ctx.measureText(line.map(w => w.w).join(' ')).width; if (tw > 980) ctx.font = '600 ' + Math.floor(76 * 980 / tw) + 'px "Crimson Text", serif'; }
       const parts = line.map(w => w.w), widths = parts.map(p => ctx.measureText(p + ' ').width), total = widths.reduce((a, b) => a + b, 0);
       let x = (W - total) / 2; const y = 1500;
       line.forEach((w, i) => { ctx.fillStyle = (t >= w.start && t <= w.end + 0.08) ? '#ffe066' : '#ffffff'; ctx.fillText(w.w, x, y); x += widths[i]; });
