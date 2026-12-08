@@ -87,7 +87,7 @@ if (STICK) {
   };
   // dunkle Bühne: Himmel schwarz, Welt im Nebel, Licht steil von oben
   { const _mood = mood; mood = function (t) { const m = _mood(t), k = 0.25;
-    return { top: hex('#050608'), bot: hex('#0d0f14'), sunCol: [1.25, 1.18, 1.05], amb: [m.amb[0] * k + 0.04, m.amb[1] * k + 0.04, m.amb[2] * k + 0.05], fog: hex('#07080b'), fogD: Math.max(0.022, m.fogD * 3), sun: norm([0.12, 1, 0.22]) }; }; }
+    return { top: hex('#050608'), bot: hex('#0d0f14'), sunCol: [1.25, 1.18, 1.05], amb: [m.amb[0] * k + 0.04, m.amb[1] * k + 0.04, m.amb[2] * k + 0.05], fog: hex('#07080b'), fogD: Math.min(Math.max(0.022, m.fogD * 3), 0.55 / Math.max(12, Math.hypot(camState.eye[0] - camState.at[0], camState.eye[1] - camState.at[1], camState.eye[2] - camState.at[2]))), sun: norm([0.12, 1, 0.22]) }; }; }
   // Scheinwerfer-Kegel und Lichtkreis am Boden
   const coneMesh = (() => { const a = [], n = 18, c = [1, 1, 1]; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; pushTri(a, M.ident(), [Math.cos(a0), 0, Math.sin(a0)], [0, 1, 0], [Math.cos(a1), 0, Math.sin(a1)], c); pushTri(a, M.ident(), [Math.cos(a1), 0, Math.sin(a1)], [0, 1, 0], [Math.cos(a0), 0, Math.sin(a0)], c); } return vao(a); })();
   { const _bd2 = buildDrawList; buildDrawList = function (t) { _bd2(t); const s = SC[sceneAt(t)]; if (s.world === 'space' || s.world === 'body') return; const at = camState.at, x = at[0], z = at[2];
