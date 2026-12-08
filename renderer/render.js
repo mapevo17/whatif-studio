@@ -88,6 +88,7 @@ async function download(src, name) {
       if (tr.music) f += `,atrim=0:${dur.toFixed(2)}`;
       if (tr.fade_in) f += `,afade=t=in:st=0:d=${tr.fade_in}`;
       if (tr.music && tr.fade_out) f += `,afade=t=out:st=${Math.max(0, dur - tr.fade_out).toFixed(2)}:d=${tr.fade_out}`;
+      if (tr.sfx) { const L = tr.dur || 4, fo = tr.fade_out || 1; f += `,atrim=0:${L.toFixed(2)},afade=t=out:st=${Math.max(0, L - fo).toFixed(2)}:d=${fo}`; }
       if (!tr.music && !tr.sfx) f += ',highpass=f=75,acompressor=threshold=0.12:ratio=2.5:attack=8:release=150';
       f += `,volume=${tr.volume ?? 1},adelay=${ms}|${ms}[t${i}]`;
       filters.push(f);
