@@ -51,10 +51,17 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           QUALITY: ${{ github.event.inputs.quality }}
         run: node renderer/render.js plan.json out/video.mp4
-      - name: Video veroeffentlichen
+      - name: Qualitaet pruefen und veroeffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}"
+          FLAG="${{ github.event.inputs.quality == 'draft' && '--draft' || '' }}"
           gh release delete "$TAG" -y --cleanup-tag --repo "${{ github.repository }}" || true
-          gh release create "job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }} (${{ github.event.inputs.quality == 'draft' && 'Entwurf' || 'Final' }})" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
+          if python renderer/qc.py out/video.mp4 plan.json out/qc.json $FLAG; then
+            gh release create "$TAG" out/video.mp4 out/qc.json --title "Video ${{ github.event.inputs.job }} (${{ github.event.inputs.quality == 'draft' && 'Entwurf' || 'Final' }})" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
+          else
+            cp out/video.mp4 out/failed-video.bin || true
+            gh release create "$TAG" out/qc.json out/failed-video.bin --title "QC-FEHLER ${{ github.event.inputs.job }}" --notes "Qualitaetspruefung fehlgeschlagen, siehe qc.json" --repo "${{ github.repository }}"
+            exit 1
+          fi
