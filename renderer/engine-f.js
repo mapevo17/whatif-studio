@@ -107,18 +107,18 @@ if (STICK) {
     const tEnd = Math.min(3.0, SC[0].dur);
     if (t < tEnd && ttl) { const a = t < tEnd - 0.4 ? Math.min(1, t / 0.15) : (tEnd - t) / 0.4, ws = ttl.replace(/\?$/, '').split(' '), n = ws.length > 4 ? 2 : 1;
       const top = ws.slice(0, ws.length - n).join(' ').toUpperCase(), big = ws.slice(-n).join(' ').toUpperCase() + (/\?$/.test(ttl) ? '?' : '');
-      let fb = 120; ctx.font = '900 ' + fb + 'px Montserrat'; const bw = ctx.measureText(big).width; if (bw > 860) fb = Math.floor(fb * 860 / bw);
-      let ft = 54; ctx.font = '900 ' + ft + 'px Montserrat'; const tw2 = ctx.measureText(top).width; if (tw2 > 900) ft = Math.floor(ft * 900 / tw2);
+      let fb = 120; ctx.font = '900 ' + fb + 'px Montserrat'; const bw = ctx.measureText(big).width; if (bw > 800) fb = Math.floor(fb * 800 / bw);
+      let ft = 54; ctx.font = '900 ' + ft + 'px Montserrat'; const tw2 = ctx.measureText(top).width; if (tw2 > 820) ft = Math.floor(ft * 820 / tw2);
       const pop = 1 + 0.12 * Math.exp(-t * 9); box(top, W / 2, 640, ft, false, a); box(big, W / 2, 640 + ft * 0.9 + fb * 1.1, Math.round(fb * pop), true, a); }
     // Untertitel: ein Wort, das gerade gesprochen wird, gross in einer Box
     if (t >= tEnd - 0.2) { const w = STICK_WORDS.find(x => t >= x.start - 0.03 && t <= x.end + 0.06);
       if (w) { const txt = w.w.replace(/[.,!?;:"]+$/g, '').replace(/^["]+/, '').toUpperCase(), age = t - w.start, pop = 1 + 0.18 * Math.exp(-Math.max(0, age) * 18);
-        let fs = 92; ctx.font = '900 ' + fs + 'px Montserrat'; const tw = ctx.measureText(txt).width; if (tw > 820) fs = Math.floor(fs * 820 / tw);
+        let fs = 92; ctx.font = '900 ' + fs + 'px Montserrat'; const tw = ctx.measureText(txt).width; if (tw > 780) fs = Math.floor(fs * 780 / tw);
         if (txt) box(txt, W / 2, 1520, Math.round(fs * pop), !!w.key, 1); } }
     ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 14; ctx.fillStyle = '#ffffff';
     if (hud && hud.value && t >= 0.8) {
       if (hud.label) { ctx.font = '700 32px Montserrat'; ctx.letterSpacing = '8px'; ctx.globalAlpha = 0.75; ctx.fillText(String(hud.label).toUpperCase(), W / 2, 250); ctx.globalAlpha = 1; }
-      let fs = 112; ctx.font = '800 ' + fs + 'px Montserrat'; ctx.letterSpacing = '10px'; const vw = ctx.measureText(String(hud.value).toUpperCase()).width; if (vw > 980) { fs = Math.floor(fs * 980 / vw); ctx.font = '800 ' + fs + 'px Montserrat'; }
+      let fs = 112; ctx.font = '800 ' + fs + 'px Montserrat'; ctx.letterSpacing = '10px'; const vw = ctx.measureText(String(hud.value).toUpperCase()).width; if (vw > 860) { fs = Math.floor(fs * 860 / vw); ctx.font = '800 ' + fs + 'px Montserrat'; }
       ctx.fillText(String(hud.value).toUpperCase(), W / 2, 370);
       if (hud.sub) { ctx.font = '600 28px Montserrat'; ctx.letterSpacing = '6px'; ctx.globalAlpha = 0.7; ctx.fillText(String(hud.sub).toUpperCase(), W / 2, 420); ctx.globalAlpha = 1; }
       ctx.letterSpacing = '0px';
