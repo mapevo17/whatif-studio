@@ -5,10 +5,14 @@ on:
       job:
         description: "Job-ID (Datei jobs/<id>.json)"
         required: true
+      quality:
+        description: "draft (720p, 15 FPS) oder final (1080p, 30 FPS)"
+        required: false
+        default: "final"
 permissions:
   contents: write
 concurrency:
-  group: render-${{ github.event.inputs.job }}
+  group: render-${{ github.event.inputs.job }}-${{ github.event.inputs.quality }}
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -30,8 +34,9 @@ jobs:
       - name: Video rendern
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          QUALITY: ${{ github.event.inputs.quality }}
         run: node renderer/render.js "jobs/${{ github.event.inputs.job }}.json" out/video.mp4
       - name: Video veroeffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "job-${{ github.event.inputs.job }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }}" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
+        run: gh release create "job-${{ github.event.inputs.job }}${{ github.event.inputs.quality == 'draft' && '-draft' || '' }}" out/video.mp4 --title "Video ${{ github.event.inputs.job }} (${{ github.event.inputs.quality == 'draft' && 'Entwurf' || 'Final' }})" --notes "WhatIf Studio Render" --repo "${{ github.repository }}"
