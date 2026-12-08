@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Werkzeuge installieren
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
@@ -31,11 +34,22 @@ jobs:
           curl -sSL -o ~/.fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
           fc-cache -f
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save playwright@1.49.1
+      - name: Stimme sprechen (kostenlos)
+        run: |
+          J="jobs/${{ github.event.inputs.job }}.json"
+          if jq -e '.tts == true' "$J" > /dev/null; then
+            sudo apt-get install -y -qq espeak-ng > /dev/null
+            pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+            pip install -q kokoro soundfile edge-tts
+            python renderer/tts.py "$J" plan.json
+          else
+            cp "$J" plan.json
+          fi
       - name: Video rendern
         env:
           CHROME_PATH: /usr/bin/google-chrome
           QUALITY: ${{ github.event.inputs.quality }}
-        run: node renderer/render.js "jobs/${{ github.event.inputs.job }}.json" out/video.mp4
+        run: node renderer/render.js plan.json out/video.mp4
       - name: Video veroeffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
