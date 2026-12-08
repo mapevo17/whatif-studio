@@ -273,7 +273,7 @@ function drawBody(t, s, lt) {
   for (const sx of [-0.14, 0.14]) org('eyes', M.chain(M.T(sx, 2.41, 0.26), M.S(0.07, 0.07, 0.07)), C('#ffffff'), sphereMesh);
   for (let i = 0; i < 6; i++) org('teeth', M.chain(M.T(-0.1 + i * 0.04, 2.21, 0.29), M.S(0.032, 0.05, 0.02)), C('#fbfbf5'));
   // Muskeln an Armen/Beinen
-  if (focus === 'muscles') for (const sx of [-0.6, 0.6, -0.22, 0.22]) { const leg = Math.abs(sx) < 0.3; addA(B(M.chain(M.T(sx, leg ? 0.08 : 1.05, 0.04), M.S(0.17, leg ? 0.8 : 0.72, 0.17))), C('#e0473a'), 0.55, 0.45 + 0.25 * Math.sin(t * 4)); drawList[drawList.length - 1].mesh = sphereMesh; }
+  if (focus === 'muscles') for (const sx of [-0.6, 0.6, -0.22, 0.22]) { const leg = Math.abs(sx) < 0.3; addA(B(M.chain(M.T(sx, leg ? 0.08 : 1.05, 0.04), M.S(0.1, leg ? 0.62 : 0.5, 0.1))), C('#e86a5c'), 0.42, 0.45 + 0.25 * Math.sin(t * 4)); drawList[drawList.length - 1].mesh = sphereMesh; }
   // Blutkreislauf
   if (focus === 'blood' || focus === 'heart' || ev === 'pulse') for (let i = 0; i < 26; i++) { const q = ((t * rate * 0.35 + i / 26) % 1), lane = i % 4; const path = [[0.12, 1.72], [lane < 2 ? (lane ? 0.6 : -0.6) : (lane === 2 ? 0.22 : -0.22), lane < 2 ? 1.1 : 0.2]]; const x = lerp(path[0][0], path[1][0], q), y = lerp(path[0][1], path[1][1], q); add(B(M.chain(M.T(x, y, 0.12), M.S(0.035, 0.035, 0.035))), C('#ff3b3b'), 1); drawList[drawList.length - 1].mesh = sphereMesh; }
   // Nervenfunken im Gehirn
@@ -370,6 +370,7 @@ function cameraNew(world, kind, t, s, lt, k, e) {
   if (world === 'dunes' || world === 'mars') return cameraDunes(kind, t, s, lt, k, e);
   if (world === 'sea') {
     const hw = waveH(0, 0, t), sp = SHIP_POS(t);
+    if (s.event === 'fall' && lt < 2.6) { const q = clamp(lt / 1.6, 0, 1), from = [sp[0] + 10, 17, sp[2] + 6.5], to = [0, hw - 1.6, 0]; const fp = lerp3(from, to, q); fp[1] = lerp(from[1], to[1], q * q); const c0 = { eye: [fp[0] + 9, Math.max(fp[1] + 2.5, hw + 1.5), fp[2] + 16], at: fp, fov: 50 }; const wh0 = waveH(c0.eye[0], c0.eye[2], t); if (c0.eye[1] < wh0 + 0.9) c0.eye[1] = wh0 + 0.9; return c0; }
     let c;
     switch (kind) {
       case 'closeup_hero': c = { eye: [3.0, hw + 1.5, 6.2], at: [0, hw + 0.3, 0], fov: 40 }; break;
