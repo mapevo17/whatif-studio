@@ -250,7 +250,7 @@ function drawBody(t, s, lt) {
   const rate = ev === 'pulse' || hot ? 2.6 : s.hero === 'sleep' ? 0.9 : 1.3;
   // Plattform
   add(M.chain(M.T(0, -0.2, 0), M.S(9, 0.4, 9)), C('#16324f')); drawList[drawList.length - 1].mesh = sphereMesh;
-  add(M.chain(M.T(0, 0.15, 0), M.S(8.4, 0.05, 8.4)), C('#3fd0ff'), 0.8); drawList[drawList.length - 1].mesh = sphereMesh;
+  add(M.chain(M.T(0, 0.15, 0), M.S(8.4, 0.05, 8.4)), C('#2a7fb0'), 0.25); drawList[drawList.length - 1].mesh = sphereMesh;
   // Skelett
   const bone = C('#f2efe6'), ba = focus === 'bones' ? 1 : 0.55;
   addA(B(M.chain(M.T(0, 1.05, -0.12), M.S(0.09, 1.05, 0.09))), bone, ba, focus === 'bones' ? 0.4 : 0);
