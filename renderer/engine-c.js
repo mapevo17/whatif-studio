@@ -119,7 +119,10 @@ const WORDS = PLAN.words || [];
 const LINES = []; { let cur = []; WORDS.forEach((w, i) => { cur.push(w); const end = /[.?!]$/.test(w.w) || cur.length >= 5 || i === WORDS.length - 1; if (end) { LINES.push(cur); cur = []; } }); }
 function overlay(t) {
   const { s, lt } = sceneProgress(t);
-  ctx.drawImage(glc, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(glc, 0, 0);
+  // 2D-Ebene immer im 1080x1920-Raster zeichnen und auf die echte Groesse skalieren (gleiches Layout im Entwurf)
+  const SC2 = out.width / 1080; ctx.setTransform(SC2, 0, 0, SC2, 0, 0);
+  const W = 1080, H = 1920;
   ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#fff';
   // Feuerball: kurzer heller Blitz
   for (const bu of bursts) { const a = t - bu.t0; if (a > 0 && a < 0.3 && isCityWorld(s.world || 'city')) { ctx.fillStyle = `rgba(255,214,150,${(0.38 * (1 - a / 0.3)).toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; } }
