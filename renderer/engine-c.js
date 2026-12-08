@@ -154,7 +154,7 @@ function overlay(t) {
   if (h.value && t >= 0.8) {
     const left = 46; ctx.textAlign = 'left'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
     ctx.font = '700 34px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillText(String(h.label || '').toUpperCase(), left, 1090);
-    ctx.font = '500 104px "Crimson Text", serif'; ctx.letterSpacing = '0px'; ctx.fillText(String(h.value), left - 4, 1200);
+    ctx.letterSpacing = '0px'; { let fs = 104; ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; const vw = ctx.measureText(String(h.value)).width; if (vw > 960) { fs = Math.floor(fs * 960 / vw); ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; } ctx.fillText(String(h.value), left - 4, 1200); }
     if (h.sub) { ctx.font = '600 28px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillText(String(h.sub).toUpperCase(), left, 1250); }
     ctx.letterSpacing = '0px';
   }
