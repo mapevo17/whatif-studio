@@ -105,6 +105,12 @@ function buildDrawList(t) {
   drawList = [];
   const { s, lt, k } = sceneProgress(t);
   const world = s.world || 'city';
+  if (world === 'home') return drawHome(t, s, lt);
+  if (world === 'body') return drawBody(t, s, lt);
+  if (world === 'sea') return drawSea(t, s, lt);
+  if (world === 'core') return drawCore(t, s, lt);
+  if (world === 'dunes') return drawDunes(t, s, lt, false);
+  if (world === 'mars') return drawDunes(t, s, lt, true);
   const ev = s.event || 'none';
   const panic = ['meteors','asteroid','flood','fire','quake','tornado','lava','sun_grow','darkness'].includes(ev) && lt > 1.2;
   const grav = ev === 'gravity_off' ? ease((lt - 0.4) / 2.5) : 0;
@@ -127,7 +133,7 @@ function buildDrawList(t) {
   // Held
   const hp = heroAt(t), act = s.hero || 'walk';
   if (world !== 'space') {
-    const hy = (grav ? grav * 4 : 0) + (world === 'ocean' ? 1.2 : 0) + (isCityWorld(world) ? Math.max(0, flood - 1.4) : 0);
+    const hy = (grav ? grav * 4 : 0) + (world === 'ocean' ? 1.2 : 0) + (isCityWorld(world) ? Math.max(0, flood - 1.4) : 0) - heroSink(t, s);
     const hx = world === 'ocean' ? 2 : hp[0], hz = world === 'ocean' ? 4 : hp[2];
     person(hx, hy, hz, Math.PI, heroPh[fIdx(t)], HERO, 1.05, { freq: 1, amp: heroAmp[fIdx(t)], lookUp: ['look_up','point'].includes(act), armUp: act === 'point', shiver: act === 'shiver', armsOut: act === 'float' || grav > 0.2, tumble: grav ? Math.sin(lt) * 0.3 : 0 });
   }
@@ -192,6 +198,7 @@ function buildDrawList(t) {
   }
   if (ev === 'quake' && lt > 0.3) for (let j = 0; j < 20; j++) { const b = BUILDINGS[(j * 7) % BUILDINGS.length], fall = ((lt * 1.3 + j * 0.37) % 2); add(M.chain(M.T(b[0] + Math.sin(j) * b[2] * 0.4, Math.max(0.4, b[4] - fall * fall * 6), b[1] + Math.cos(j) * b[3] * 0.4), M.RY(j + lt), M.RX(lt * 3 + j), M.S(0.9, 0.9, 0.9)), hex('#8a8279')); }
   if (ev === 'sun_grow' || s.sky === 'big_sun') { const r = lerp(18, 90, ease(lt / s.dur)); add(M.chain(M.T(hp[0] + 140, 120, hp[2] - 360), M.S(r, r, r)), hex('#ffd36b'), 1, 'sphere'); drawList[drawList.length - 1].mesh = sphereMesh; }
+  if (isCityWorld(world)) cityExtras(t, s, lt, hp, world);
   if (world === 'space') {
     for (let j = 0; j < 220; j++) { const a = j * 2.39996, e = ((j * 0.618) % 1) * 2 - 1, r = 400; add(M.chain(M.T(Math.cos(a) * Math.sqrt(1 - e*e) * r, e * r, Math.sin(a) * Math.sqrt(1 - e*e) * r), M.S(1.6, 1.6, 1.6)), hex('#ffffff'), 1); }
     if (ev === 'black_hole') { const r = lerp(4, 22, ease(lt / s.dur)); add(M.chain(M.T(70, 10, -60), M.S(r, r, r)), hex('#050505'), 1); drawList[drawList.length - 1].mesh = sphereMesh; for (let j = 0; j < 60; j++) { const a = j / 60 * Math.PI * 2 + t * 1.5, rr = r * 1.9; add(M.chain(M.T(70 + Math.cos(a) * rr, 10 + Math.sin(a) * rr * 0.18, -60 + Math.sin(a) * rr), M.RY(-a), M.S(r * 0.22, r * 0.06, r * 0.12)), j % 2 ? hex('#ff9a3c') : hex('#ffd36b'), 1); } }
