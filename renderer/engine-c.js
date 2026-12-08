@@ -164,9 +164,22 @@ function overlay(t) {
     if (line) {
       ctx.textAlign = 'left'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.font = '600 76px "Crimson Text", serif';
       { const tw = ctx.measureText(line.map(w => w.w).join(' ')).width; if (tw > 980) ctx.font = '600 ' + Math.floor(76 * 980 / tw) + 'px "Crimson Text", serif'; }
-      const parts = line.map(w => w.w), widths = parts.map(p => ctx.measureText(p + ' ').width), total = widths.reduce((a, b) => a + b, 0);
+      const fN = ctx.font, fK = 'italic ' + fN, fsz = parseInt(fN.match(/(\d+)px/)[1], 10);
+      const widths = line.map(w => { ctx.font = w.key ? fK : fN; return ctx.measureText(w.w + ' ').width; }), total = widths.reduce((a, b) => a + b, 0);
       let x = (W - total) / 2; const y = 1500;
-      line.forEach((w, i) => { ctx.fillStyle = (t >= w.start && t <= w.end + 0.08) ? '#ffe066' : '#ffffff'; ctx.fillText(w.w, x, y); x += widths[i]; });
+      line.forEach((w, i) => {
+        const now = t >= w.start && t <= w.end + 0.08;
+        ctx.font = w.key ? fK : fN;
+        if (w.key) { // Schlüsselwort: kursiv mit Markierung (wie virale Reels)
+          const ww = ctx.measureText(w.w).width, pad = fsz * 0.12;
+          ctx.save(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          ctx.fillStyle = 'rgba(110,140,255,0.30)'; ctx.fillRect(x - pad, y - fsz * 0.82, ww + pad * 2, fsz * 1.02);
+          ctx.strokeStyle = 'rgba(190,205,255,0.95)'; ctx.lineWidth = 3; ctx.strokeRect(x - pad, y - fsz * 0.82, ww + pad * 2, fsz * 1.02);
+          ctx.restore();
+        }
+        ctx.fillStyle = now ? '#ffe066' : (w.key ? '#eef2ff' : '#ffffff'); ctx.fillText(w.w, x, y); x += widths[i];
+      });
+      ctx.font = fN;
       ctx.fillStyle = '#fff';
     }
   }
