@@ -27,7 +27,7 @@ function figure(x, y, z, rotY, ph, p, sc, ex) {
     if (ex.tread) { L = [-0.35 + Math.sin(ph * 1.6) * 0.25, -0.45]; R = [-0.35 - Math.sin(ph * 1.6) * 0.25, 0.45]; }
     if (ex.lieArms) { L = [0, -0.15]; R = [0, 0.15]; }
     const la = ex.tread ? Math.sin(ph * 1.3) * 0.5 : sw, lb = ex.tread ? -Math.sin(ph * 1.3) * 0.5 : -sw;
-    stickFigure(base, la, lb, L, R, ex.lookUp ? -0.55 : ex.lookDown ? 0.4 : 0, put, { sit: ex.sit, shiver: ex.shiver, ph, sleep: ex.sleep, scared: ex.scared, alpha: A });
+    stickFigure(base, la, lb, L, R, ex.lookUp ? -0.55 : ex.lookDown ? 0.4 : 0, put, { sit: ex.sit, shiver: ex.shiver, ph, sleep: ex.sleep, scared: ex.scared, alpha: A, accent: p.shirt });
     if (ex.phone) { const ph2 = M.chain(base, M.T(0, 1.42, 0.62), M.RX(-0.5)); put(M.chain(ph2, M.S(0.34, 0.6, 0.06)), C('#1c1c1e')); add(M.chain(ph2, M.T(0, 0.04, 0.035), M.S(0.29, 0.52, 0.01)), C('#9fd3ff'), 1); }
     return;
   }
