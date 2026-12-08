@@ -144,7 +144,7 @@ function overlay(t) {
     ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4;
     ctx.font = '500 104px "Crimson Text", serif';
     const words = PLAN.title.split(' '), lines = []; let line = '';
-    for (const w of words) { const test = line ? line + ' ' + w : w; if (ctx.measureText(test).width > 900 && line) { lines.push(line); line = w; } else line = test; }
+    for (const w of words) { const test = line ? line + ' ' + w : w; if (ctx.measureText(test).width > 840 && line) { lines.push(line); line = w; } else line = test; }
     if (line) lines.push(line);
     lines.forEach((l, i) => ctx.fillText(l, W/2, 700 - (lines.length - 1) * 58 + i * 116));
     ctx.globalAlpha = 1;
@@ -152,9 +152,9 @@ function overlay(t) {
   // Live-Zähler
   const h = s.hud || {};
   if (h.value && t >= 0.8) {
-    const left = 46; ctx.textAlign = 'left'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+    const left = 100; ctx.textAlign = 'left'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
     ctx.font = '700 34px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillText(String(h.label || '').toUpperCase(), left, 1090);
-    ctx.letterSpacing = '0px'; { let fs = 104; ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; const vw = ctx.measureText(String(h.value)).width; if (vw > 960) { fs = Math.floor(fs * 960 / vw); ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; } ctx.fillText(String(h.value), left - 4, 1200); }
+    ctx.letterSpacing = '0px'; { let fs = 104; ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; const vw = ctx.measureText(String(h.value)).width; if (vw > 820) { fs = Math.floor(fs * 820 / vw); ctx.font = '500 ' + fs + 'px "Crimson Text", serif'; } ctx.fillText(String(h.value), left - 4, 1200); }
     if (h.sub) { ctx.font = '600 28px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillText(String(h.sub).toUpperCase(), left, 1250); }
     ctx.letterSpacing = '0px';
   }
@@ -163,7 +163,7 @@ function overlay(t) {
     const line = LINES.find(l => t >= l[0].start - 0.05 && t <= l[l.length - 1].end + 0.25);
     if (line) {
       ctx.textAlign = 'left'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.font = '600 76px "Crimson Text", serif';
-      { const tw = ctx.measureText(line.map(w => w.w).join(' ')).width; if (tw > 980) ctx.font = '600 ' + Math.floor(76 * 980 / tw) + 'px "Crimson Text", serif'; }
+      { const tw = ctx.measureText(line.map(w => w.w).join(' ')).width; if (tw > 880) ctx.font = '600 ' + Math.floor(76 * 880 / tw) + 'px "Crimson Text", serif'; }
       const fN = ctx.font, fK = 'italic ' + fN, fsz = parseInt(fN.match(/(\d+)px/)[1], 10);
       const widths = line.map(w => { ctx.font = w.key ? fK : fN; return ctx.measureText(w.w + ' ').width; }), total = widths.reduce((a, b) => a + b, 0);
       let x = (W - total) / 2; const y = 1500;
