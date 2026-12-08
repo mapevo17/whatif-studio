@@ -454,3 +454,88 @@ function cityExtras(t, s, lt, hp, world) {
 
 // =====================================================================
 //  ERD-QUERSCHNITT (core): halbe Erde mit Schichten und Tunnel
+// =====================================================================
+const NEW_WORLDS2 = ['core'];
+NEW_WORLDS.push('core');
+function buildCore() {
+  const st = [], R = 30;
+  const land = C('#5aa469'), sea = C('#2f78b5');
+  ICO.forEach((tr, i) => { const cx = (tr[0][0] + tr[1][0] + tr[2][0]) / 3; if (cx > 0.02) return; pushTri(st, M.S(R, R, R), tr[0], tr[1], tr[2], (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 > 0.6 ? land : sea); });
+  // Schnittfläche: Schichten als flache Scheiben (Kugel stark abgeflacht in x)
+  const disc = (r, col, dx) => pushSphere(st, M.chain(M.T(dx, 0, 0), M.S(0.2, r, r)), () => col);
+  disc(R * 0.995, C('#8a5a3a'), 0.05); disc(R * 0.93, C('#d2552a'), 0.1); disc(R * 0.55, C('#f29a2e'), 0.15); disc(R * 0.33, C('#ffe27a'), 0.2);
+  return vao(st);
+}
+function coreHero(t, s, lt) {
+  // Fallweg durch den Tunnel: von oben (y=30) durch die Mitte nach unten
+  const q = clamp((t - (s.coreStart ?? s.start)) / Math.max(4, s.coreDur ?? s.dur), 0, 1);
+  return { y: lerp(31, -31, s.hero === 'float' ? 0.5 : q) };
+}
+function drawCore(t, s, lt) {
+  for (let j = 0; j < 220; j++) { const a = j * 2.39996, e = ((j * 0.618) % 1) * 2 - 1, r = 400; add(M.chain(M.T(Math.cos(a) * Math.sqrt(1 - e * e) * r, e * r, Math.sin(a) * Math.sqrt(1 - e * e) * r), M.S(1.6, 1.6, 1.6)), C('#ffffff'), 1); }
+  // Glühen des Kerns
+  add(M.chain(M.T(0.3, 0, 0), M.S(0.1, 10.2 + Math.sin(t * 3) * 0.3, 10.2 + Math.sin(t * 3) * 0.3)), C('#ffd25a'), 0.55); drawList[drawList.length - 1].mesh = sphereMesh;
+  // Tunnel
+  add(M.chain(M.T(0.36, -30.5, 0), M.S(0.04, 61, 0.8)), C('#3b1d10'));
+  { const Hc = coreHero(t, s, lt); for (let j = 0; j < 10; j++) { const yy = Hc.y + 4 - ((t * 18 + j * 1.3) % 10); addA(M.chain(M.T(0.9 + (j % 3) * 0.3, yy, -1.5 + (j % 5) * 0.75), M.S(0.04, 1.6, 0.04)), C('#ffffff'), 0.5, 1); } }
+  const H = coreHero(t, s, lt);
+  figure(0.6, H.y - 1.2, 0, Math.PI / 2, t * 6, HERO, 0.9, { armsOut: true, scared: true, tilt: Math.sin(t * 1.5) * 0.3 });
+}
+function cameraCore(kind, t, s, lt, k, e) {
+  const H = coreHero(t, s, lt);
+  switch (kind) {
+    case 'closeup_hero': case 'street_follow': return { eye: [9, H.y + 1, 4], at: [0.6, H.y, 0], fov: 40 };
+    case 'pullback_wide': return { eye: lerp3([10, H.y + 1, 5], [95, 10, 45], e), at: lerp3([0.6, H.y, 0], [0, 0, 0], e), fov: 46 };
+    case 'drone_descend': return { eye: lerp3([95, 40, 60], [14, H.y + 2, 6], e), at: lerp3([0, 0, 0], [0.6, H.y, 0], e), fov: 46 };
+    case 'frog_up': return { eye: [8, H.y - 6, 3], at: [0.6, H.y + 4, 0], fov: 52 };
+    default: return { eye: [90, 18, 40], at: [0, 0, 0], fov: 46 };
+  }
+}
+// Fallzeit über mehrere aufeinanderfolgende core-Szenen verteilen
+{ let i = 0; while (i < SC.length) { if (SC[i].world === 'core') { let j = i; while (j + 1 < SC.length && SC[j + 1].world === 'core') j++; const st0 = SC[i].start, du = SC[j].start + SC[j].dur - st0; for (let k2 = i; k2 <= j; k2++) { SC[k2].coreStart = st0; SC[k2].coreDur = du; } i = j + 1; } else i++; } }
+NEW_MOODS.tsunami = { top: '#4b5866', bot: '#9aa7b3', sunCol: [0.75, 0.8, 0.86], amb: [0.5, 0.54, 0.6], fog: '#8d99a6', fogD: 0.0024 };
+NEW_MOODS.volcano = { top: '#1a0606', bot: '#d4532a', sunCol: [1.15, 0.55, 0.35], amb: [0.5, 0.32, 0.3], fog: '#7a2e1c', fogD: 0.0022 };
+NEW_MOODS.core = { top: '#000000', bot: '#05060c', sunCol: [1.15, 1.1, 1.0], amb: [0.5, 0.5, 0.55], fog: '#000000', fogD: 0.0 };
+
+// =====================================================================
+//  WÜSTE OHNE STADT (dunes) und MARS (mars): Dünen, Kakteen/Felsen, Treibsand
+// =====================================================================
+NEW_WORLDS.push('dunes', 'mars');
+function buildDunes(mars) {
+  const st = [], sand = C(mars ? '#c1562f' : '#e2bf7d'), sand2 = C(mars ? '#a8462a' : '#d4ab68'), rockC = C(mars ? '#6e3020' : '#9a8463');
+  const keep = seed; seed = 11;
+  pushBox(st, M.chain(M.T(0, -0.3, 0), M.S(1200, 0.3, 1200)), sand);
+  for (let i = 0; i < 70; i++) { const x = (rnd() - 0.5) * 500, z = -rnd() * 520 + 60, r = 18 + rnd() * 40; if (Math.abs(x) < 9) continue; pushSphere(st, M.chain(M.T(x, -r * 0.82, z), M.S(r * 1.6, r, r)), () => (i % 2 ? sand : sand2)); }
+  for (let i = 0; i < 45; i++) { const x = (rnd() - 0.5) * 160, z = -rnd() * 300 + 30; if (Math.abs(x) < 5) continue; const s2 = 0.5 + rnd() * 1.6;
+    if (!mars && i % 3 === 0) { const g = C('#5f8f45'); pushBox(st, M.chain(M.T(x, 0, z), M.S(0.7 * s2, 4 * s2, 0.7 * s2)), g); pushBox(st, M.chain(M.T(x + 0.9 * s2, 1.6 * s2, z), M.S(0.5 * s2, 1.6 * s2, 0.5 * s2)), g); pushBox(st, M.chain(M.T(x + 0.55 * s2, 1.6 * s2, z), M.S(0.9 * s2, 0.4 * s2, 0.45 * s2)), g); }
+    else pushSphere(st, M.chain(M.T(x, 0.2, z), M.RY(rnd() * 3), M.S(1.4 * s2, 0.9 * s2, 1.1 * s2)), () => rockC); }
+  if (mars) { pushSphere(st, M.chain(M.T(-14, 0, -30), M.S(7, 7, 7)), () => C('#eef1f4')); pushBox(st, M.chain(M.T(-14, 0, -22.8), M.S(2.4, 2.6, 1.2)), C('#cfd6dd')); pushBox(st, M.chain(M.T(10, 0.6, -18), M.S(4.5, 1.6, 2.8)), C('#e9ecef')); for (const [dx, dz] of [[-1.6, 1.5], [1.6, 1.5], [-1.6, -1.5], [1.6, -1.5]]) pushBox(st, M.chain(M.T(10 + dx, 0, -18 + dz), M.S(0.9, 1.0, 0.5)), C('#333333')); }
+  seed = keep; return vao(st);
+}
+function dunesHero(t) { return [0, 0, (heroZ[fIdx(t)] - 92)]; }
+function drawDunes(t, s, lt, mars) {
+  const ev = s.event || 'none', hp = dunesHero(t), act = s.hero || 'walk';
+  const sink = heroSink(t, s);
+  if (ev === 'quicksand') { add(M.chain(M.T(hp[0], 0.01, hp[2]), M.S(4.5, 0.05, 4.5)), C('#9a7440')); drawList[drawList.length - 1].mesh = sphereMesh; add(M.chain(M.T(hp[0], 0.03, hp[2]), M.S(2.6, 0.05, 2.6)), C('#7a5a2e')); drawList[drawList.length - 1].mesh = sphereMesh; }
+  const moving = ['walk', 'run'].includes(act) && ev !== 'quicksand';
+  figure(hp[0], -sink, hp[2], Math.PI, heroPh[fIdx(t)], mars ? { shirt: C('#eef1f4'), pants: C('#dfe4e8'), skin: HERO.skin, hair: HERO.hair } : HERO, 1.05, { amp: moving ? heroAmp[fIdx(t)] : 0, lookUp: act === 'look_up', armUp: act === 'point', shiver: act === 'shiver', scared: act === 'shiver' || ev === 'quicksand', armsOut: ev === 'quicksand' && lt > 1.5 });
+  if (mars) { addA(M.chain(M.T(hp[0], 2.35 - sink, hp[2]), M.S(0.55, 0.55, 0.55)), C('#bfe6ff'), 0.35, 0.3); drawList[drawList.length - 1].mesh = sphereMesh; add(M.chain(M.T(hp[0], 1.1 - sink, hp[2] + 0.35), M.S(0.7, 0.8, 0.3)), C('#c9cfd6')); }
+  if (ev === 'heat' && !mars) for (let j = 0; j < 30; j++) { const q = ((lt * 0.4 + j / 30) % 1); addA(M.chain(M.T(hp[0] + Math.sin(j * 2.3) * 12, q * 6, hp[2] - 8 + Math.cos(j * 1.7) * 10), M.S(1.5, 0.06, 0.06)), C('#fff2c4'), 0.25 * (1 - q), 0.5); }
+  if (ev === 'storm' || ev === 'tornado') for (let j = 0; j < 160; j++) { const x = hp[0] + ((j * 37.1 + t * 40) % 60) - 30, z = hp[2] + ((j * 53.7) % 40) - 30, y = (j * 0.37) % 6; addA(M.chain(M.T(x, y, z), M.S(0.5, 0.08, 0.08)), C(mars ? '#d8784a' : '#e8cf9a'), 0.5); }
+}
+function cameraDunes(kind, t, s, lt, k, e) {
+  const hp = dunesHero(t), sink = heroSink(t, s), hy = 2.2 - sink;
+  switch (kind) {
+    case 'closeup_hero': return { eye: [hp[0] - 2.2, hy + 0.3, hp[2] - 4.2], at: [hp[0], hy - 0.2, hp[2]], fov: 42 };
+    case 'street_follow': return { eye: [hp[0] - 2.6, 3.4, hp[2] + 9], at: [hp[0], 1.8, hp[2] - 8], fov: 48 };
+    case 'frog_up': return { eye: [hp[0] - 2, 0.6, hp[2] + 6], at: [hp[0], 3.5, hp[2] - 6], fov: 56 };
+    case 'drone_descend': return { eye: lerp3([60, 70, hp[2] + 80], [hp[0] - 4, 4, hp[2] - 7], e), at: lerp3([0, 0, hp[2] - 20], [hp[0], hy - 0.3, hp[2]], e), fov: 48 };
+    case 'drone_orbit': { const a = -0.8 + k * 1.2; return { eye: [hp[0] + Math.sin(a) * 18, 9, hp[2] + Math.cos(a) * 18], at: [hp[0], 1, hp[2]], fov: 48 }; }
+    case 'flyover': return { eye: [hp[0] - 25 + k * 50, 22, hp[2] + 20], at: [hp[0], 0, hp[2] - 20], fov: 52 };
+    case 'pullback_wide': return { eye: lerp3([hp[0] - 2, hy + 0.5, hp[2] - 4.5], [hp[0] + 35, 30, hp[2] + 55], e), at: lerp3([hp[0], hy - 0.2, hp[2]], [hp[0], 0, hp[2] - 10], e), fov: 48 };
+    default: return { eye: [hp[0] + 18, 10, hp[2] + 24], at: [hp[0], 1, hp[2] - 6], fov: 48 };
+  }
+}
+NEW_MOODS.dunes = { top: '#5aa0e0', bot: '#f5dcae', sunCol: [1.2, 1.05, 0.85], amb: [0.62, 0.56, 0.5], fog: '#f0d9b0', fogD: 0.0028 };
+NEW_MOODS.dunes_heat = { top: '#e08a3a', bot: '#ffd9a0', sunCol: [1.3, 0.95, 0.65], amb: [0.66, 0.52, 0.42], fog: '#f2c58a', fogD: 0.0045 };
+NEW_MOODS.mars = { top: '#2a1a1a', bot: '#d38a5c', sunCol: [1.1, 0.85, 0.7], amb: [0.55, 0.4, 0.35], fog: '#c27a52', fogD: 0.0035 };
