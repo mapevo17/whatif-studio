@@ -48,16 +48,16 @@ function drawHospital(t, s, lt) {
   mMonitor(t, crit);
   const doc = { shirt: C('#f4f6f7'), pants: C('#5d8aa8'), skin: C('#8d5524'), hair: C('#2b2018'), phase: 1 };
   const nurse = { shirt: C('#7fc8d6'), pants: C('#7fc8d6'), skin: C('#f1c27d'), hair: C('#5a3825'), phase: 2 };
-  const dz = s.camera === 'street_follow' ? lerp(3, -1.8, clamp((t - s.start) / 3, 0, 1)) : -1.8;
-  person(1.6, -0.22, dz, -Math.PI / 2, t * 6, doc, 1.0, { amp: dz > -1.7 ? 0.5 : 0, freq: 1 });
-  add(M.chain(M.T(1.6, 1.9, dz), M.RY(-Math.PI / 2), M.T(0.18, 0, 0.27), M.S(0.36, 0.5, 0.03)), C('#2b2f33'));   // Klemmbrett/Stethoskop-Andeutung
-  if (crit) person(-1.7, -0.22, -1.5, Math.PI / 2, t * 6, nurse, 0.97, { amp: 0, freq: 1 });
+  // Arzt/Pflege stehen auf der Bettseite gegenüber der Kameras -> verdecken nie den Patienten
+  person(-1.4, -0.22, -2.3, Math.PI / 2, t * 6, doc, 1.0, { amp: 0, freq: 1 });
+  add(M.chain(M.T(-1.4, 1.9, -2.3), M.RY(Math.PI / 2), M.T(0.18, 0, 0.27), M.S(0.36, 0.5, 0.03)), C('#2b2f33'));
+  if (crit) person(-1.45, -0.22, -1.1, Math.PI / 2, t * 6, nurse, 0.97, { amp: 0, freq: 1 });
   for (const x of [-3, 0, 3]) add(M.chain(M.T(x, 5.6, -1), M.S(1.6, 0.05, 0.6)), C('#ffffff'), 1);
 }
 function cameraHospital(kind, t, s, lt, k, e) {
   const close = { eye: [2.1, 2.3, 1.4], at: [0, 1.05, -2.6], fov: 46 };
   switch (kind) {
-    case 'closeup_hero': return { eye: [1.2 + Math.sin(lt * 0.3) * 0.2, 2.0, -0.6], at: [0, 1.0, -3.4], fov: 44 };
+    case 'closeup_hero': return { eye: [2.0 + Math.sin(lt * 0.3) * 0.15, 2.3, -1.3], at: [0, 1.15, -3.5], fov: 44 };
     case 'frog_up': return { eye: [0.5, 2.8, 0.6], at: [0.1, 1.2, -3.5], fov: 50 };
     case 'drone_orbit': { const a = 0.2 + k * 1.0, r = 6.5; return { eye: [Math.sin(a) * r, 3.4, -2 + Math.cos(a) * r], at: [0, 1.0, -2.2], fov: 50 }; }
     case 'street_follow': return { eye: [3.8, 2.3, 3.2], at: [0.5, 1.2, -2.2], fov: 50 };
@@ -108,7 +108,7 @@ function drawStadium(t, s, lt) {
   add(M.chain(M.T(0, 18.6, -56.4), M.S(12, 4.6, 0.1)), C('#0e3b5c'), 0.6);
 }
 function cameraStadium(kind, t, s, lt, k, e) {
-  const h = M_SEAT, close = { eye: [h[0] + 1.6, h[1] + 4.4, h[2] + 2.4], at: [h[0] - 9, h[1] + 0.2, h[2] - 4], fov: 52 };
+  const h = M_SEAT, close = { eye: [h[0] + 2.4, h[1] + 5.2, h[2] + 3.2], at: [h[0] - 9, h[1] + 0.2, h[2] - 4], fov: 52 };
   switch (kind) {
     case 'closeup_hero': return { eye: [h[0] - 3.4, h[1] + 2.4, h[2] + 1.6], at: [h[0], h[1] + 1.7, h[2]], fov: 46 };
     case 'street_follow': return close;
