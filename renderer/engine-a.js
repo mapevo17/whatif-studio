@@ -148,7 +148,7 @@ const sidewalkPaths = [], roadsX = [];
 const worlds = {};
 function buildCity(theme) {
   const T = THEMES[theme]; const st = [];
-  const keepSeed = seed; seed = 7; // gleiche Stadt in jedem Thema
+  const keepSeed = seed; seed = CITY_SEED; // jede Stadt anders (je Video), innerhalb eines Videos gleich
   const grass = hex(T.grass), walk = hex(T.walk), road = hex(T.road), leaf = T.leaf.map(hex);
   const first = !SOLIDS.length;
   pushBox(st, M.chain(M.T(0,-0.1,0), M.S(600,0.1,600)), grass);
@@ -220,6 +220,13 @@ function buildSpace() {
 const cube = (() => { const a = []; pushBox(a, M.ident(), [1,1,1]); return vao(a); })();
 const sphereMesh = (() => { const a = []; pushSphere(a, M.ident(), () => [1,1,1]); return vao(a); })();
 function worldMesh(name) { if (!worlds[name]) worlds[name] = name === 'ocean' ? buildOcean() : name === 'space' ? buildSpace() : name === 'home' ? buildHome() : name === 'body' ? buildBody() : name === 'sea' ? buildSea() : name === 'core' ? buildCore() : name === 'dunes' ? buildDunes(false) : name === 'mars' ? buildDunes(true) : buildCity(name); return worlds[name]; }
+// ABWECHSLUNG je Video: Stadt-Aufbau und Hausfarben wechseln mit dem Seed des Videos
+const CITY_SEED = 7 + ((PLAN.seed | 0) % 60) * 7919;
+{ const v = (((PLAN.seed | 0) >> 2) % 4 + 4) % 4; const P2 = [null,
+  { walls: ['#f2d7c9', '#e6c3b3', '#f5e1c8', '#d9b8a6', '#efd0b5', '#e3cdb8'], roofs: ['#8c3b30', '#a24a3a', '#6e3a2e', '#b0603f'] },
+  { walls: ['#dfe8ee', '#cfdde6', '#e8eef2', '#c6d4de', '#f0f3f5', '#d5e0e6'], roofs: ['#4f6272', '#5b6e7e', '#3f5160', '#6a7d8c'] },
+  { walls: ['#f6e7b4', '#cfe7d0', '#f3c8c8', '#c8daf3', '#f7d7a8', '#d9c8f0'], roofs: ['#c0504d', '#4f81bd', '#9bbb59', '#8064a2'] }][v];
+  if (P2) { PAL.walls = P2.walls.map(hex); PAL.roofs = P2.roofs.map(hex); } }
 worldMesh('city');
 
 // ---------- bewegliche Stadtbewohner ----------
