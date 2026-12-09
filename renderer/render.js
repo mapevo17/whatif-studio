@@ -93,7 +93,13 @@ async function download(src, name) {
       f += `,volume=${tr.volume ?? 1},adelay=${ms}|${ms}[t${i}]`;
       filters.push(f);
     });
-    filters.push(tracks.map((_, i) => `[t${i}]`).join('') + `amix=inputs=${tracks.length}:normalize=0:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=0:${dur.toFixed(2)}[mix]`);
+    // Musik duckt unter Stimme und Effekten (Sidechain), damit sie nie zu laut wirkt
+    const mi = tracks.findIndex(tr => tr.music), others = tracks.map((_, i) => i).filter(i => i !== mi);
+    if (mi >= 0 && others.length) {
+      filters.push(others.map(i => `[t${i}]`).join('') + `amix=inputs=${others.length}:normalize=0:dropout_transition=0,asplit=2[vx][vk]`);
+      filters.push(`[t${mi}][vk]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=500:makeup=1[md]`);
+      filters.push(`[vx][md]amix=inputs=2:normalize=0:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=0:${dur.toFixed(2)}[mix]`);
+    } else filters.push(tracks.map((_, i) => `[t${i}]`).join('') + `amix=inputs=${tracks.length}:normalize=0:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=0:${dur.toFixed(2)}[mix]`);
     ff([...inputs, '-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', outPath]);
   }
   console.log('Fertig:', outPath, `(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
