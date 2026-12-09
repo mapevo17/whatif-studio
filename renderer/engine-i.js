@@ -29,13 +29,13 @@ if (!STICK) { const _ovI = overlay; overlay = function (t) {
   const { s, lt } = sceneProgress(t), W = 1080;
   // Titel mit farbigem Schlüsselwort
   if (showT) {
-    const a = t < titleEnd - 0.5 ? 1 : (titleEnd - t) / 0.5, words = T.split(' '), key = iKeyWords(words), col = I_DANGER_RE.test(T) ? '#ff5a4f' : '#5fe3ff';
+    const a = t < titleEnd - 0.5 ? 1 : (titleEnd - t) / 0.5, words = T.split(' '), key = iKeyWords(words), col = I_DANGER_RE.test(T) ? '#ff5a4f' : ['#5fe3ff', '#ffd60a', '#7cff6b', '#ffa94d'][(PLAN.seed | 0) % 4];
     ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4; ctx.font = '500 104px "Crimson Text", serif';
     const lines = []; let line = [], li = [];
     words.forEach((w, i) => { const test = line.concat([w]).join(' '); if (ctx.measureText(test).width > 840 && line.length) { lines.push([line, li]); line = []; li = []; } line.push(w); li.push(i); });
     if (line.length) lines.push([line, li]);
     const sp = ctx.measureText(' ').width;
-    lines.forEach(([lw, ix], r) => { const tw = ctx.measureText(lw.join(' ')).width; let x = (W - tw) / 2; const y = 700 - (lines.length - 1) * 58 + r * 116;
+    lines.forEach(([lw, ix], r) => { const tw = ctx.measureText(lw.join(' ')).width; let x = (W - tw) / 2; const y = [700, 560, 640][((PLAN.seed | 0) >> 3) % 3] - (lines.length - 1) * 58 + r * 116;
       lw.forEach((w, k) => { const isKey = key.includes(ix[k]), m = w.match(/^(.*?)([?!.,]*)$/);
         ctx.fillStyle = isKey ? col : '#ffffff'; ctx.fillText(m[1], x, y); let ww = ctx.measureText(m[1]).width;
         if (m[2]) { ctx.fillStyle = '#ffffff'; ctx.fillText(m[2], x + ww, y); ww += ctx.measureText(m[2]).width; }
