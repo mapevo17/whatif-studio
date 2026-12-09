@@ -32,7 +32,7 @@ function tColumn(st, x, z, h, col) { pushBox(st, M.chain(M.T(x, 0, z), M.S(1.3, 
 
 // ---------- Welt-Bau ----------
 function buildTerrain(name) {
-  const st = []; const keep = seed; seed = 23 + name.length; T_CUR = T_CROWNS[name] = [];
+  const st = []; const keep = seed; seed = 23 + name.length + ((PLAN.seed | 0) % 50) * 977; T_CUR = T_CROWNS[name] = [];
   const G = { snow: ['#e2ebf4', '#d2dfec'], jungle: ['#3f7a3a', '#346b30'], cave: ['#4a4038', '#3d342d'], island: ['#ead39f', '#dfc58c'], beach: ['#ecd9a9', '#e2cc94'], river: ['#6f9a52', '#628c48'], medieval: ['#6f8f4e', '#64834a'], rome: ['#cdb88e', '#c2ab7f'], stoneage: ['#7d8a52', '#717d4a'] }[name];
   const g1 = C(G[0]), g2 = C(G[1]);
   const water = name === 'island' || name === 'beach';
