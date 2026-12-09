@@ -173,7 +173,7 @@ function cameraDeep(kind, t, s, lt, k, e) {
 // ---------- Licht ----------
 Object.assign(MOODS, {
   deep: { top: '#3fa9d8', bot: '#05304f', sunCol: [0.75, 0.92, 1.0], amb: [0.42, 0.58, 0.68], fog: '#0f5a86', fogD: 0.022 },
-  deep_dark: { top: '#041a2e', bot: '#00050a', sunCol: [0.2, 0.3, 0.42], amb: [0.22, 0.3, 0.38], fog: '#021220', fogD: 0.05 },
+  deep_dark: { top: '#0e4266', bot: '#06223a', sunCol: [0.35, 0.48, 0.62], amb: [0.34, 0.46, 0.58], fog: '#0b3858', fogD: 0.032 },
   whale_in: { top: '#2a0608', bot: '#0b0203', sunCol: [0.7, 0.42, 0.36], amb: [0.55, 0.36, 0.34], fog: '#1c0506', fogD: 0.05 }
 });
 { const _nmH = newMoodOf; newMoodOf = function (s) { if ((s.world || 'city') !== 'deep') return _nmH(s); if (hEv(s) === 'inside') return 'whale_in'; return hDark(s) ? 'deep_dark' : 'deep'; }; }
@@ -191,7 +191,7 @@ function hRound(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcT
   // Unterwasser-Vignette
   const vg = ctx.createRadialGradient(540, 960, 500, 540, 960, 1150); vg.addColorStop(0, 'rgba(0,20,40,0)'); vg.addColorStop(1, ev === 'inside' ? 'rgba(20,0,0,0.55)' : 'rgba(0,18,40,0.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, 1080, 1920);
   // Maul schließt sich am Ende von "swallow"
-  if (ev === 'swallow') { const q = clamp((lt - (s.dur - 1.0)) / 0.8, 0, 1); if (q > 0) { const hh = 960 * ease(q); ctx.fillStyle = '#050101'; ctx.fillRect(0, 0, 1080, hh); ctx.fillRect(0, 1920 - hh, 1080, hh); } }
+  if (ev === 'swallow') { const q = clamp((lt - (s.dur - 1.0)) / 0.8, 0, 1); if (q > 0) { const hh = 820 * ease(q); ctx.fillStyle = '#050101'; ctx.fillRect(0, 0, 1080, hh); ctx.fillRect(0, 1920 - hh, 1080, hh); } }
   // Schnittbild-Beschriftung
   if (ev === 'xray' && lt > 0.4) { const hp = hHero(t), wz = hp[2] - 14, wy = hp[1] + 1, a = clamp((lt - 0.4) / 0.6, 0, 1);
     const L = [['MOUTH', [hp[0] + 6.6, wy - 2.2, wz], 1], ['STOMACH', [hp[0] - 4.6, wy + 0.4, wz], -1], ['YOU', [hp[0] - 3.2, wy - 1.1, wz], 1]];
